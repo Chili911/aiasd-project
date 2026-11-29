@@ -11,15 +11,35 @@
     "Type this file yourself, by hand, right after the turn. No assistant writes, translates or corrects it, not even for the grammar. Your English or Turkish is not graded. A person reads it.",
     "Add as many objects as you need, with a comma between them. You may delete this block after you read it. The checker ignores it."
   ],
+
+
   "week": 9,
   "runs": [
     {
-      "tc": "",
-      "tester": "",
-      "device": "",
+      "tc": "TC-001-01",
+      "tester": "230504610",
+      "device": "Samsung Galaxy S23 Ultra, Android 14",
       "round": 1,
-      "result": "",
-      "note": "",
+      "result": "pass",
+      "note": "The tester logged in with the verification code and reached the home screen.",
+      "evidence": ""
+    },
+    {
+      "tc": "TC-002-01",
+      "tester": "230504610",
+      "device": "Samsung Galaxy S23 Ultra, Android 14",
+      "round": 1,
+      "result": "pass",
+      "note": "The tester selected Istanbul and viewed today and tomorrow forecasts.",
+      "evidence": ""
+    },
+    {
+      "tc": "TC-004-01",
+      "tester": "230504610",
+      "device": "Samsung Galaxy S23 Ultra, Android 14",
+      "round": 1,
+      "result": "pass",
+      "note": "The tester updated hair, makeup, and clothing options in the avatar customizer.",
       "evidence": ""
     }
   ]

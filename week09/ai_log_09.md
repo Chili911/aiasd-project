@@ -28,10 +28,15 @@ Example row:
 Bu hafta kullandığın her asistan için bir satır. "Model": uygulamanın ya da editörün gösterdiği model (göstermiyorsa
 "not shown" yaz). "Free or paid": ücretsiz (free) / ücretli (paid). "Plan": ücretli paketin adı, ücretsizse "-".
 -->
+ 
+| Assistant | Model    | Free or paid                   |    Plan               |
+|ChatGPT    | GPT-6.2  |paid                            |   ChatGPT Plus        |
+| Gemini    | Gemini   | free ( for students)           |    Google AI plus     |
 
-| Assistant | Model | Free or paid | Plan |
-|---|---|---|---|
-|  |  |  |  |
+
+
+
+
 
 ## 2. Every use of an assistant this week
 
@@ -50,43 +55,26 @@ iyi gidenleri değil, her gerçek kullanımı yaz. "How I checked it": cevabı t
 tamamını okudum, testleri çalıştırdım, telefonda denedim, api.md ile karşılaştırdım, kontrol etmedim).
 "What I did with it": olduğu gibi tuttum / değiştirdim (neyi) / reddettim (neden).
 -->
-
 | What for | Assistant | What I asked, in short | How I checked it | What I did with it | Commit |
 |---|---|---|---|---|---|
-|  |  |  |  |  |  |
+| REQ-002 | ChatGPT | Add hourly weather forecasts | Checked the weather API and forecast in the app | Kept the changes | bcb3650 |
+| REQ-002, REQ-003 | ChatGPT | Improve location search and outfit recommendations | Tested country and city search in the app | Kept the changes | f65b5cf |
+| REQ-001 | ChatGPT | Fix verification emails on Render | Tested login using my email | Kept the solution | 087fe48 |
+| REQ-004, REQ-005 | ChatGPT | Improve the avatar customization screen | Ran Flutter analyze and tested the screen | The layout still had problems and needed more changes | not kept |
+| Week 9 checker | ChatGPT | Explain the failed checks and Git warnings | Ran the deliverables checker and checked Git history | Kept the advice and did not change old commits | not kept |
 
 ## 3. How I worked with assistants this week
 
-<!--
-In 3 to 5 sentences, describe your way of working over the whole week: when you turned to an assistant, how you
-usually checked its answers, what you usually kept or refused, and where it helped you and where it did not.
-
-3–5 cümleyle bütün haftadaki çalışma biçimini anlat: bir asistana ne zaman başvurdun, cevaplarını genellikle
-nasıl kontrol ettin, genellikle neyi tuttun ya da reddettin, nerede işine yaradı, nerede yaramadı.
--->
+This week, I used AI when I needed help fixing errors, improving my application, and understanding the checker requirements. I usually checked the answers by running tests, checking the terminal output, and testing the application. I kept the suggestions that worked and avoided changes that could cause problems with my existing backend. AI helped me improve the weather forecast and location search, but some suggestions for the avatar screen did not work as expected.
 
 ## 4. What I did without an assistant
 
-<!--
-Which part of this week's work did you write or decide yourself? 1 or 2 sentences.
-Bu haftanın işinin hangi kısmını asistansız yazdın ya da kendin kararlaştırdın? 1–2 cümle.
--->
+I decided how I wanted the application to look and which features to keep or remove. I also tested the application myself and decided which AI suggestions were suitable for my project.
 
 ## 5. Next week
 
-<!--
-One thing you will do differently with assistants next week. 1 sentence.
-Gelecek hafta asistanlarla farklı yapacağın bir şey. 1 cümle.
--->
+Next week, I will ask AI to make smaller changes and test each change before moving on to the next task.
 
 ## 6. Before this course and now
 
-<!--
-This part will not be graded, so I kindly ask you to write it honestly.
-Before this course, how did you use AI assistants for code? What do you do differently now?
-Write 2 or 3 sentences, and give example(s) if you can.
-
-Bu kısım notlandırılmayacak, bu nedenle dürüstçe yazmanı rica ederim.
-Bu dersten önce yapay zeka asistanlarını kod için nasıl kullanıyordun? Şimdi neyi farklı yapıyorsun?
-2–3 cümle yaz ve yapabiliyorsan bir örnek ver.
--->
+Before this course, I mainly used AI to help me write long sections of code, while I came up with the logic myself. Now, I discuss my ideas and logic with AI to see how they can be improved before implementing them. Instead of just using AI to generate code, I use it more as a tool to improve my problem-solving skills and explore different solutions. 

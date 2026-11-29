@@ -45,5 +45,27 @@
     ],
     "privacy_url": "https://github.com/Chili911/aiasd-project/blob/main/PRIVACY.md",
     "evidence": "store_s3.png"
+  },
+  "S4": {
+    "date": "2026-11-28",
+    "track": "open",
+    "version": "1.0.0",
+    "testers_in_lecture": [
+      "230504610",
+      "230504510",
+      "230504551",
+      "230504522"
+    ],
+    "testers_outside": [
+      "Mehrshad",
+      "Omar",
+      "Safina",
+      "Osama",
+      "Manar",
+      "Majdolin"
+    ],
+    "bugs": 3,
+    "fixed": 2,
+    "evidence": "store_s4.png"
   }
 }

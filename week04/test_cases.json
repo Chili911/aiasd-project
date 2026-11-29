@@ -1,4 +1,3 @@
-
 {
   "project": "Weather Forecasting and Avatar Styling App",
   "test_cases": [
@@ -195,6 +194,50 @@
         "Check the chatbot response."
       ],
       "expected": "The chatbot displays a clear and relevant response to the user's question."
+    },
+    {
+      "id": "TC-010-02",
+      "req": "REQ-010",
+      "run": "server",
+      "title": "Chatbot returns an answer for a valid authenticated request",
+      "precondition": "The user has a valid token and is within the daily request limit.",
+      "steps": [
+        "Send a POST request to the chatbot endpoint with a valid authorization token and a weather or outfit question."
+      ],
+      "expected": "The server responds with HTTP 200 and returns a non-empty answer message."
+    },
+    {
+      "id": "TC-010-03",
+      "req": "REQ-010",
+      "run": "server",
+      "title": "Chatbot request without a token is rejected with 401",
+      "precondition": "No authorization token is included in the request headers.",
+      "steps": [
+        "Send a POST request to the chatbot endpoint without a token."
+      ],
+      "expected": "The server responds with HTTP 401 Unauthorized."
+    },
+    {
+      "id": "TC-010-04",
+      "req": "REQ-010",
+      "run": "server",
+      "title": "Chatbot request after daily limit is rejected with 429",
+      "precondition": "The user has already reached the daily chatbot request limit.",
+      "steps": [
+        "Send another POST request to the chatbot endpoint with a valid token."
+      ],
+      "expected": "The server responds with HTTP 429 Too Many Requests."
+    },
+    {
+      "id": "TC-010-05",
+      "req": "REQ-010",
+      "run": "server",
+      "title": "Chatbot returns 503 when the LLM API fails",
+      "precondition": "The upstream LLM API is unavailable or returns an error.",
+      "steps": [
+        "Send a POST request to the chatbot endpoint with a valid token while the LLM API fails."
+      ],
+      "expected": "The server responds with HTTP 503 Service Unavailable."
     }
   ]
 }

@@ -44,6 +44,8 @@ GROQ_TIMEOUT = int(os.getenv("GROQ_TIMEOUT", "20"))
 
 _chat_usage: dict[tuple[str, str], int] = {}
 _chat_usage_lock = Lock()
+_chat_reports: list[dict] = []
+_chat_reports_lock = Lock()
 
 
 # Groq chatbot service
@@ -364,7 +366,52 @@ def chat(
                 _chat_usage[usage_key] -= 1
         raise
 
+    except Exception as error:
+        with _chat_usage_lock:
+            if usage_key in _chat_usage:
+                _chat_usage[usage_key] -= 1
+        print(f"Chat error: {type(error).__name__}")
+        raise HTTPException(
+            status_code=503,
+            detail="The AI service is currently unavailable. Please try again."
+        ) from error
+
     return {"answer": answer}
+
+
+# REQ-010: Report a chatbot answer
+@app.post("/chat/report")
+def report_chat(
+    body: dict,
+    user: str = Depends(course_login.current_user)
+) -> dict:
+
+    answer = body.get("answer")
+
+    if not isinstance(answer, str) or not answer.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="The reported answer is required."
+        )
+
+    reason = body.get("reason", "")
+    if reason is not None and not isinstance(reason, str):
+        raise HTTPException(
+            status_code=422,
+            detail="Reason must be a string."
+        )
+
+    report_entry = {
+        "user": user,
+        "answer": answer.strip(),
+        "reason": (reason or "").strip(),
+        "reported_at": datetime.now(timezone.utc).isoformat()
+    }
+
+    with _chat_reports_lock:
+        _chat_reports.append(report_entry)
+
+    return {"reported": True}
 
 
 # Existing web frontend

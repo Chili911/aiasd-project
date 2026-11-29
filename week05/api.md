@@ -10,3 +10,4 @@
 | GET | /api/outfits | ?city=Ankara | 200 {"city": "Ankara", "today": ["Jacket", "Hoodie"], "tomorrow": ["Umbrella", "Water-resistant footwear"]} | 404 Outfit recommendations unavailable for this location | REQ-003 |
 | GET | `/api/avatar` | `?hair=long&makeup=natural&clothing=casual` | 200 `{"hair": "long", "makeup": "natural", "clothing": "casual"}` | 422 invalid hair, makeup, or clothing option | REQ-004 |
 | POST | /chat | {"message": "What should I wear today?"} · Requires login token | 200 {"answer": "AI answer"} | 401 not logged in · 429 daily message limit reached · 503 AI service unavailable | REQ-010 |
+| POST | /chat/report | {"answer": "AI answer", "reason": "Inaccurate outfit advice"} · Requires login token | 200 {"reported": true} | 401 not logged in · 422 answer missing | REQ-010 |

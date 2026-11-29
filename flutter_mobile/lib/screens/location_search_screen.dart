@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../services/api_service.dart';
 import '../services/location_service.dart';
+import '../theme/theme_controller.dart';
 
 class LocationSearchScreen extends StatefulWidget {
   const LocationSearchScreen({super.key});
@@ -187,22 +188,23 @@ class _LocationSearchScreenState
     IconData icon,
     VoidCallback onClear,
   ) {
+    final palette = ThemeController.of(context);
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Colors.white54),
+      hintStyle: TextStyle(color: palette.text.withValues(alpha: 0.54)),
       prefixIcon: Icon(
         icon,
-        color: const Color(0xFFB69AFF),
+        color: palette.accent,
       ),
       suffixIcon: IconButton(
-        icon: const Icon(
+        icon: Icon(
           Icons.close,
-          color: Colors.white54,
+          color: palette.text.withValues(alpha: 0.54),
         ),
         onPressed: onClear,
       ),
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.09),
+      fillColor: palette.glassColor,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
         borderSide: BorderSide.none,
@@ -212,24 +214,16 @@ class _LocationSearchScreenState
 
   @override
   Widget build(BuildContext context) {
+    final palette = ThemeController.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF19152E),
+      backgroundColor: palette.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF19152E),
-        foregroundColor: Colors.white,
-        title: const Text('Choose Location'),
+        backgroundColor: palette.background,
+        foregroundColor: palette.text,
+        title: Text('Choose Location'),
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF19152E),
-              Color(0xFF302354),
-            ],
-          ),
-        ),
+        decoration: BoxDecoration(gradient: palette.gradient),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -237,25 +231,25 @@ class _LocationSearchScreenState
               crossAxisAlignment:
                   CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Find your location',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: palette.text,
                     fontSize: 27,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Discover weather anywhere in the world.',
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: palette.text.withValues(alpha: 0.7)),
                 ),
                 const SizedBox(height: 24),
 
-                const Text(
+                Text(
                   'Country',
                   style: TextStyle(
-                    color: Color(0xFFE4D7FF),
+                    color: palette.text,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -263,8 +257,8 @@ class _LocationSearchScreenState
 
                 TextField(
                   controller: countryController,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: palette.text,
                   ),
                   onTap: () {
                     setState(() {
@@ -294,7 +288,7 @@ class _LocationSearchScreenState
                     margin: const EdgeInsets.only(top: 8),
                     height: 180,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF33284D),
+                      color: palette.secondaryBackground,
                       borderRadius:
                           BorderRadius.circular(16),
                     ),
@@ -307,7 +301,7 @@ class _LocationSearchScreenState
                             ? Center(
                                 child: TextButton(
                                   onPressed: loadCountries,
-                                  child: const Text(
+                                  child: Text(
                                     'Retry loading countries',
                                   ),
                                 ),
@@ -323,8 +317,8 @@ class _LocationSearchScreenState
                                   return ListTile(
                                     title: Text(
                                       country['name'],
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: palette.text,
                                       ),
                                     ),
                                     onTap: () =>
@@ -336,10 +330,10 @@ class _LocationSearchScreenState
 
                 const SizedBox(height: 20),
 
-                const Text(
+                Text(
                   'City or province',
                   style: TextStyle(
-                    color: Color(0xFFE4D7FF),
+                    color: palette.text,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -347,8 +341,8 @@ class _LocationSearchScreenState
 
                 TextField(
                   controller: searchController,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: palette.text,
                   ),
                   onTap: () {
                     setState(() {
@@ -372,8 +366,8 @@ class _LocationSearchScreenState
 
                 Text(
                   'Searching in $selectedCountry',
-                  style: const TextStyle(
-                    color: Color(0xFFB69AFF),
+                  style: TextStyle(
+                    color: palette.accent,
                     fontSize: 13,
                   ),
                 ),
@@ -388,7 +382,7 @@ class _LocationSearchScreenState
                 if (error.isNotEmpty)
                   Text(
                     error,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.redAccent,
                     ),
                   ),
@@ -401,8 +395,8 @@ class _LocationSearchScreenState
                       searchController.text.trim().length < 2
                           ? 'Enter a city or province.'
                           : 'No matching locations found.',
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      style: TextStyle(
+                        color: palette.text.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
@@ -417,41 +411,39 @@ class _LocationSearchScreenState
 
                       final country =
                           location['country_code'] == 'TR'
-                              ? 'Türkiye'
-                              : location['country']
+                              ? 'T\u00fcrkiye'
+                               : location['country']
                                       ?.toString() ??
                                   '';
 
                       return Card(
-                        color: Colors.white.withValues(
-                          alpha: 0.08,
-                        ),
+                        color: palette.glassColor,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius:
                               BorderRadius.circular(18),
                         ),
                         child: ListTile(
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.location_on,
-                            color: Color(0xFFB69AFF),
+                            color: palette.accent,
                           ),
                           title: Text(
                             location['city'] ?? '',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: palette.text,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           subtitle: Text(
                             country,
-                            style: const TextStyle(
-                              color: Colors.white70,
+                            style: TextStyle(
+                              color: palette.text.withValues(alpha: 0.7),
                             ),
                           ),
-                          trailing: const Icon(
+                          trailing: Icon(
                             Icons.chevron_right,
-                            color: Color(0xFFB69AFF),
+                            color: palette.accent,
                           ),
                           onTap: () =>
                               chooseLocation(location),

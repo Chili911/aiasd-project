@@ -1,8 +1,10 @@
-
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import '../services/api_service.dart';
 import '../services/location_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_controller.dart';
+import '../widgets/glass_card.dart';
+import '../widgets/weather_background.dart';
+import '../widgets/weather_artwork.dart';
 import 'location_search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -15,6 +17,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   dynamic weather;
   bool loading = false;
+  bool showHourly = true;
   String error = '';
   int requestId = 0;
 
@@ -22,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     LocationService.selectedLocation.addListener(loadWeather);
+
     if (LocationService.currentLocation != null) {
       loadWeather();
     }
@@ -49,8 +53,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final city = location['city'].toString();
-
     setState(() {
       loading = true;
       error = '';
@@ -59,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final query = Uri(queryParameters: {
-        'city': city,
+        'city': location['city'].toString(),
         'latitude': location['latitude'].toString(),
         'longitude': location['longitude'].toString(),
         'country': location['country']?.toString() ?? '',
@@ -68,11 +70,15 @@ class _HomeScreenState extends State<HomeScreen> {
       final data = await ApiService.get('/api/weather?$query');
 
       if (!mounted || id != requestId) return;
-      setState(() => weather = data);
-    } catch (e) {
-      if (!mounted || id != requestId) return;
+
       setState(() {
-        error = e.toString().replaceFirst('Exception: ', '');
+        weather = data;
+      });
+    } catch (_) {
+      if (!mounted || id != requestId) return;
+
+      setState(() {
+        error = 'Unable to load weather. Please try again.';
       });
     } finally {
       if (mounted && id == requestId) {
@@ -81,38 +87,177 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  IconData weatherIcon(String condition) {
+  String temperature(dynamic value) {
+    if (value is num) {
+      return '${value.round()}\u00B0';
+    }
+    return '--';
+  }
+
+  IconData weatherIcon(String condition, {bool isDay = true}) {
     final value = condition.toLowerCase();
 
     if (value.contains('thunder')) return Icons.thunderstorm;
     if (value.contains('snow')) return Icons.ac_unit;
-    if (value.contains('rain') || value.contains('drizzle')) {
+
+    if (value.contains('rain') ||
+        value.contains('drizzle') ||
+        value.contains('shower')) {
       return Icons.water_drop;
     }
+
     if (value.contains('cloud')) return Icons.cloud;
     if (value.contains('fog')) return Icons.foggy;
 
-    return Icons.wb_sunny_rounded;
+    return isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round;
   }
 
-  String temperature(dynamic value) {
-    return value == null ? '--' : '$value\u00B0C';
+  String dayLabel(dynamic value) {
+    final date = DateTime.tryParse(value.toString());
+
+    if (date == null) return '--';
+
+    const days = [
+      'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
+    ];
+
+    return days[date.weekday - 1];
   }
 
-  Widget weatherDetail(IconData icon, String label, String value) {
-    return Column(
-      children: [
-        Icon(icon, color: Colors.white, size: 24),
-        const SizedBox(height: 6),
-        Text(value, style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-        )),
-        Text(label, style: const TextStyle(
-          color: Colors.white70,
-          fontSize: 12,
-        )),
-      ],
+  String hourLabel(dynamic value) {
+    final time = DateTime.tryParse(value.toString());
+
+    if (time == null) return '--';
+
+    return '${time.hour.toString().padLeft(2, '0')}:00';
+  }
+
+  Widget forecastTab(String label, bool hourly) {
+    final palette = ThemeController.of(context);
+    final selected = showHourly == hourly;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() => showHourly = hourly);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: selected
+                ? palette.accent.withValues(alpha: 0.22)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected
+                  ? palette.accent.withValues(alpha: 0.5)
+                  : Colors.transparent,
+            ),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: palette.text,
+              fontWeight: selected
+                  ? FontWeight.bold
+                  : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget forecastCard(Map item, int index) {
+    final palette = ThemeController.of(context);
+    final condition = item['condition']?.toString() ?? '';
+    final isDay = item['is_day'] != 0;
+
+    return SizedBox(
+      width: 74,
+      child: GlassCard(
+        radius: 36,
+        glowing: index == 0,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 6,
+          vertical: 14,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              showHourly
+                  ? hourLabel(item['time'])
+                  : dayLabel(item['date']),
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 12,
+              ),
+            ),
+            Icon(
+              weatherIcon(condition, isDay: isDay),
+              color: palette.accent,
+              size: 28,
+            ),
+            Text(
+              temperature(
+                showHourly
+                    ? item['temperature']
+                    : item['max_temperature'],
+              ),
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              showHourly
+                  ? '${item['rain_probability'] ?? '--'}%'
+                  : temperature(item['min_temperature']),
+              style: TextStyle(
+                color: palette.text.withValues(alpha: 0.65),
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget weatherDetail(
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    final palette = ThemeController.of(context);
+
+    return Expanded(
+      child: Column(
+        children: [
+          Icon(icon, color: palette.accent, size: 25),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              color: palette.text,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: palette.text.withValues(alpha: 0.65),
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -124,128 +269,215 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = ThemeController.of(context);
     final location = LocationService.currentLocation;
     final current = weather is Map ? weather['current'] : null;
-    final rawForecast = weather is Map ? weather['forecast'] : null;
-    final forecast = rawForecast is List ? rawForecast : [];
+    final today = weather is Map ? weather['today'] : null;
+
+    final hourly = weather is Map && weather['hourly'] is List
+        ? weather['hourly'] as List
+        : [];
+
+    final weekly = weather is Map && weather['forecast'] is List
+        ? weather['forecast'] as List
+        : [];
+
+    final forecasts = (showHourly ? hourly : weekly)
+        .whereType<Map>()
+        .toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Weatherly',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppTheme.primary,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: loading || location == null
-                ? null : loadWeather,
-          ),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              const Text(
-                'Welcome to Weatherly!',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text('Dress for the weather, every day.'),
-              const SizedBox(height: 24),
-
-              Card(
-                color: Colors.white,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(12),
-                  leading: const Icon(
-                    Icons.location_on_outlined,
-                    color: AppTheme.primary,
-                  ),
-                  title: Text(
-                    location == null
-                        ? 'Choose your location'
-                        : '${location['city']}, ${location['country']}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: const Text('Tap to search worldwide'),
-                  trailing: const Icon(Icons.search),
-                  onTap: chooseLocation,
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              if (loading)
-                const Center(child: CircularProgressIndicator()),
-
-              if (error.isNotEmpty)
-                Text(error, style: const TextStyle(color: Colors.red)),
-
-              if (location == null)
-                const Center(
-                  child: Text('Select a location to see your forecast.'),
-                ),
-
-              if (current is Map)
-                Container(
-                  padding: const EdgeInsets.all(26),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppTheme.primary, AppTheme.secondary],
-                    ),
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: Column(
+      body: WeatherBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${weather['city'] ?? location?['city']}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${weather['country'] ?? ''}',
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                      const SizedBox(height: 16),
-                      Icon(
-                        weatherIcon('${current['condition']}'),
-                        size: 75,
-                        color: Colors.white,
-                      ),
-                      Text(
-                        temperature(current['temperature']),
-                        style: const TextStyle(
-                          fontSize: 56,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                      IconButton(
+                        tooltip: 'Choose location',
+                        onPressed: chooseLocation,
+                        icon: Icon(
+                          Icons.location_on_outlined,
+                          color: palette.accent,
                         ),
                       ),
                       Text(
-                        '${current['condition']}',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          color: Colors.white,
+                        'Weatherly',
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 2,
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      IconButton(
+                        tooltip: 'Refresh weather',
+                        onPressed: loading || location == null
+                            ? null
+                            : loadWeather,
+                        icon: Icon(
+                          Icons.refresh,
+                          color: palette.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  if (location == null)
+                    GlassCard(
+                      child: Column(
+                        children: [
+                          const WeatherArtwork(
+                            condition: 'Clear sky',
+                            isDay: false,
+                            height: 240,
+                          ),
+                          const Text(
+                            'Discover your weather',
+                            style: TextStyle(fontSize: 24),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: chooseLocation,
+                            child: const Text('Choose location'),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  if (loading)
+                    const Padding(
+                      padding: EdgeInsets.all(60),
+                      child: Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+
+                  if (error.isNotEmpty)
+                    GlassCard(
+                      child: Column(
+                        children: [
+                          Text(error),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: loadWeather,
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  if (current is Map) ...[
+                    GestureDetector(
+                      onTap: chooseLocation,
+                      child: Column(
+                        children: [
+                          Text(
+                            '${weather['city'] ?? location?['city'] ?? ''}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          Text(
+                            '${weather['country'] ?? ''}',
+                            style: TextStyle(
+                              color: palette.text.withValues(alpha: 0.65),
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    Text(
+                      temperature(current['temperature']),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: palette.text,
+                        fontSize: 88,
+                        height: 1.1,
+                        fontWeight: FontWeight.w200,
+                      ),
+                    ),
+
+                    Text(
+                      '${current['condition'] ?? ''}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: palette.text.withValues(alpha: 0.8),
+                        fontSize: 17,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    if (today is Map)
+                      Text(
+                        'H: ${temperature(today['max_temperature'])}'
+                        '    L: ${temperature(today['min_temperature'])}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 15,
+                        ),
+                      ),
+
+                    WeatherArtwork(
+                      condition: '${current['condition'] ?? ''}',
+                      isDay: current['is_day'] == 1 ||
+                          current['is_day'] == true,
+                      height: 260,
+                    ),
+
+                    GlassCard(
+                      radius: 30,
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              forecastTab('Hourly Forecast', true),
+                              forecastTab('Weekly Forecast', false),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          if (forecasts.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Text('Forecast unavailable. Try the other forecast tab.'),
+                            )
+                          else
+                            SizedBox(
+                              height: 148,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: forecasts.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 10),
+                                itemBuilder: (context, index) =>
+                                    forecastCard(forecasts[index], index),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    GlassCard(
+                      child: Row(
                         children: [
                           weatherDetail(
                             Icons.thermostat,
@@ -264,70 +496,22 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-
-              if (forecast.isNotEmpty) ...[
-                const SizedBox(height: 25),
-                const Text(
-                  '7-Day Forecast',
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-
-              ...forecast.whereType<Map>().map((day) {
-                final condition = '${day['condition'] ?? ''}';
-
-                return Card(
-                  color: Colors.white,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(14),
-                    leading: Icon(
-                      weatherIcon(condition),
-                      color: AppTheme.primary,
-                      size: 35,
                     ),
-                    title: Text('${day['date'] ?? 'Forecast'}'),
-                    subtitle: Text(
-                      '$condition\nRain: ${day['rain_probability'] ?? '--'}%',
-                    ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          temperature(day['max_temperature']),
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          temperature(day['min_temperature']),
-                          style: const TextStyle(color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
 
-              if (weather != null)
-                const Center(
-                  child: Text(
-                    'Weather data by Open-Meteo',
-                    style: TextStyle(
-                      color: Colors.grey,
-                      fontSize: 12,
+                    const SizedBox(height: 18),
+
+                    Text(
+                      'Weather data by Open-Meteo \u00B7 \u00B0C',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: palette.text.withValues(alpha: 0.5),
+                        fontSize: 11,
+                      ),
                     ),
-                  ),
-                ),
-            ],
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

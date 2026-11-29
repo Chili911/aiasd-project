@@ -10,16 +10,46 @@
     "Type this file yourself, by hand, right after the turn. No assistant writes, translates or corrects it, not even for the grammar. Your English or Turkish is not graded. A person reads it.",
     "Add as many objects as you need, with a comma between them. You may delete this block after you read it. The checker ignores it."
   ],
+
+  
   "week": 9,
   "nobody_listed_me": false,
   "tested": [
     {
-      "owner": "",
-      "device": "",
-      "tcs": [],
-      "free_use": false,
+      "owner": "230504510",
+      "device": "Samsung Galaxy S23 Ultra, Android 14",
+      "tcs": [
+        "TC-001-01",
+        "TC-002-01",
+        "TC-003-01"
+      ],
+      "free_use": true,
       "problems": 0,
-      "note": ""
+      "note": "no problem"
+    },
+    {
+      "owner": "230504551",
+      "device": "Samsung Galaxy A54, Android 14",
+      "tcs": [
+        "TC-001-01",
+        "TC-002-01",
+        "TC-003-01"
+      ],
+      "free_use": true,
+      "problems": 0,
+      "note": "no problem"
+    },
+    {
+      "owner": "230504522",
+      "device": "Samsung Galaxy A73, Android 14",
+      "tcs": [
+        "TC-001-01",
+        "TC-002-01",
+        "TC-003-01"
+      ],
+      "free_use": true,
+      "problems": 0,
+      "note": "no problem"
     }
   ]
 }

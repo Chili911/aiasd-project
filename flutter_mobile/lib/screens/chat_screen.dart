@@ -1,8 +1,9 @@
-
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import '../services/api_service.dart';
 import '../services/location_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_controller.dart';
+import '../widgets/weather_background.dart';
+import '../widgets/glass_card.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -114,11 +115,12 @@ User question: $message
   }
 
   Widget messageBubble(Map<String, String> message) {
+    final palette = ThemeController.of(context);
     final isUser = message['role'] == 'user';
     final isError = message['role'] == 'error';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         mainAxisAlignment: isUser
             ? MainAxisAlignment.end
@@ -126,29 +128,45 @@ User question: $message
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: isError
-                  ? Colors.red.shade100
-                  : const Color(0xFFEDE9FE),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: palette.accent.withValues(alpha: 0.18),
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.accent.withValues(alpha: 0.25),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
               child: Icon(
                 isError ? Icons.error_outline : Icons.auto_awesome,
-                color: isError ? Colors.red : AppTheme.primary,
-                size: 19,
+                color: isError ? Colors.redAccent : palette.accent,
+                size: 20,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
           ],
           Flexible(
             child: Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isUser
-                    ? AppTheme.primary
+                    ? palette.accent
                     : isError
-                        ? Colors.red.shade50
-                        : Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                        ? Colors.redAccent.withValues(alpha: 0.12)
+                        : palette.glassColor,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(22),
+                  topRight: const Radius.circular(22),
+                  bottomLeft: Radius.circular(isUser ? 22 : 5),
+                  bottomRight: Radius.circular(isUser ? 5 : 22),
+                ),
+                border: Border.all(
+                  color: palette.accent.withValues(alpha: 0.2),
+                ),
               ),
               child: Text(
                 message['text'] ?? '',
@@ -156,8 +174,8 @@ User question: $message
                   fontSize: 15,
                   height: 1.5,
                   color: isUser
-                      ? Colors.white
-                      : AppTheme.textColor,
+                      ? (palette.isDark ? Colors.black87 : Colors.white)
+                      : palette.text,
                 ),
               ),
             ),
@@ -176,146 +194,276 @@ User question: $message
 
   @override
   Widget build(BuildContext context) {
+    final palette = ThemeController.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Weatherly AI',
-          style: TextStyle(
-            color: AppTheme.primary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Clear conversation',
-            onPressed: loading ? null : () {
-              setState(() {
-                messages.clear();
-                messages.add({
-                  'role': 'assistant',
-                  'text': 'Hi! How can I help you today?',
-                });
-              });
-            },
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.all(12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEDE9FE),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.auto_awesome, color: AppTheme.primary),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Your personal weather and outfit assistant',
-                          style: TextStyle(color: AppTheme.primary),
+      body: WeatherBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Weatherly AI',
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                ValueListenableBuilder<Map<String, dynamic>?>(
-                  valueListenable: LocationService.selectedLocation,
-                  builder: (context, location, child) {
-                    return Text(
-                      location == null
-                          ? 'No location selected'
-                          : '${location['city']}, ${location['country']}',
-                      style: const TextStyle(color: Colors.grey),
-                    );
-                  },
-                ),
-                Expanded(
-                  child: ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      ...messages.map(messageBubble),
-                      if (messages.length == 1)
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: suggestions.map((question) {
-                            return ActionChip(
-                              label: Text(question),
-                              onPressed: loading
-                                  ? null
-                                  : () => sendMessage(question),
-                            );
-                          }).toList(),
+                        IconButton(
+                          tooltip: 'Clear conversation',
+                          onPressed: loading ? null : () {
+                            setState(() {
+                              messages.clear();
+                              messages.add({
+                                'role': 'assistant',
+                                'text': 'Hi! How can I help you today?',
+                              });
+                            });
+                          },
+                          icon: Icon(
+                            Icons.delete_outline,
+                            color: palette.accent,
+                          ),
                         ),
-                      if (loading)
-                        const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: Row(
+                      ],
+                    ),
+                  ),
+
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        GlassCard(
+                          glowing: true,
+                          child: Column(
                             children: [
-                              SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                              Container(
+                                width: 82,
+                                height: 82,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      palette.accent.withValues(alpha: 0.65),
+                                      palette.accent.withValues(alpha: 0.12),
+                                    ],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: palette.accent.withValues(alpha: 0.35),
+                                      blurRadius: 30,
+                                      spreadRadius: 3,
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.auto_awesome,
+                                  color: palette.text,
+                                  size: 38,
                                 ),
                               ),
-                              SizedBox(width: 12),
-                              Text('Weatherly is thinking...'),
+
+                              const SizedBox(height: 12),
+
+                              Text(
+                                'Your personal AI assistant',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: palette.text,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 6),
+
+                              Text(
+                                'Weather, outfits and everyday advice',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: palette.text.withValues(alpha: 0.65),
+                                  fontSize: 12,
+                                ),
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              ValueListenableBuilder<Map<String, dynamic>?>(
+                                valueListenable: LocationService.selectedLocation,
+                                builder: (context, location, child) {
+                                  return Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.location_on_outlined,
+                                        color: palette.accent,
+                                        size: 16,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          location == null
+                                              ? 'No location selected'
+                                              : '${location['city']}, ${location['country']}',
+                                          style: TextStyle(
+                                            color: palette.accent,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
                             ],
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const Text(
-                  '20 messages per day',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: controller,
-                          maxLength: 1500,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => sendMessage(),
-                          decoration: const InputDecoration(
-                            hintText: 'Ask Weatherly...',
-                            counterText: '',
+
+                        const SizedBox(height: 24),
+
+                        ...messages.map(messageBubble),
+
+                        if (messages.length == 1) ...[
+                          Text(
+                            'Try asking me',
+                            style: TextStyle(
+                              color: palette.text.withValues(alpha: 0.65),
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      CircleAvatar(
-                        radius: 25,
-                        backgroundColor: AppTheme.primary,
-                        child: IconButton(
-                          onPressed: loading
-                              ? null
-                              : () => sendMessage(),
-                          icon: const Icon(
-                            Icons.send_rounded,
-                            color: Colors.white,
+
+                          const SizedBox(height: 10),
+
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: suggestions.map((question) {
+                              return ActionChip(
+                                backgroundColor: palette.glassColor,
+                                side: BorderSide(
+                                  color: palette.accent.withValues(alpha: 0.3),
+                                ),
+                                avatar: Icon(
+                                  Icons.auto_awesome,
+                                  color: palette.accent,
+                                  size: 15,
+                                ),
+                                label: Text(
+                                  question,
+                                  style: TextStyle(
+                                    color: palette.text,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                onPressed: loading
+                                    ? null
+                                    : () => sendMessage(question),
+                              );
+                            }).toList(),
                           ),
-                        ),
-                      ),
-                    ],
+                        ],
+
+                        if (loading)
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: palette.accent,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Flexible(
+                                  child: Text(
+                                    'Weatherly is thinking...',
+                                    style: TextStyle(color: palette.text),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+
+                  Text(
+                    '20 messages per day',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: palette.text.withValues(alpha: 0.5),
+                    ),
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: GlassCard(
+                      radius: 26,
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: controller,
+                              maxLength: 1500,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => sendMessage(),
+                              style: TextStyle(color: palette.text),
+                              decoration: InputDecoration(
+                                hintText: 'Ask Weatherly...',
+                                hintStyle: TextStyle(
+                                  color: palette.text.withValues(alpha: 0.5),
+                                ),
+                                counterText: '',
+                                filled: true,
+                                fillColor: Colors.transparent,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(width: 8),
+
+                          CircleAvatar(
+                            radius: 23,
+                            backgroundColor: palette.accent,
+                            child: IconButton(
+                              onPressed: loading
+                                  ? null
+                                  : () => sendMessage(),
+                              icon: Icon(
+                                Icons.send_rounded,
+                                color: palette.isDark
+                                    ? Colors.black87
+                                    : Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
