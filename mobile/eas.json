@@ -1,18 +1,25 @@
-
-{
-  "cli": {
-    "version": ">= 16.0.0",
-    "appVersionSource": "remote"
-  },
-  "build": {
-    "preview": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      }
-    },
-    "production": {
-      "autoIncrement": true
-    }
-  }
+﻿{
+    "cli":  {
+                "version":  "\u003e= 16.0.0",
+                "appVersionSource":  "remote"
+            },
+    "build":  {
+                  "preview":  {
+                                  "distribution":  "internal",
+                                  "android":  {
+                                                  "buildType":  "apk"
+                                              },
+                                  "env":  {
+                                              "EXPO_PUBLIC_REVIEW_EMAIL":  "review@weatherly.app",
+                                              "EXPO_PUBLIC_REVIEW_CODE":  "4826"
+                                          }
+                              },
+                  "production":  {
+                                     "autoIncrement":  true,
+                                     "env":  {
+                                                 "EXPO_PUBLIC_REVIEW_EMAIL":  "review@weatherly.app",
+                                                 "EXPO_PUBLIC_REVIEW_CODE":  "4826"
+                                             }
+                                 }
+              }
 }

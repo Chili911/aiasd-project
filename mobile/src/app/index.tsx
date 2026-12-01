@@ -8,14 +8,12 @@ import {
   StyleSheet,
   ActivityIndicator,
   ScrollView,
-  Platform,
+
 } from 'react-native';
 import { router } from 'expo-router';
 import { setAuthToken } from '../constants/auth';
 
-const API_URL = Platform.OS === 'web'
-  ? 'http://127.0.0.1:8000'
-  : 'http://10.70.8.230:8000';
+const API_URL = 'https://aiasd-project-ddsi.onrender.com';
 
 // serves: REQ-001
 // serves: REQ-002
@@ -139,11 +137,11 @@ export default function HomeScreen() {
     }
   }
 
-  async function login() {
+  async function login(loginEmail = email, loginCode = code) {
     setErrorMessage('');
     setSuccessMessage('');
 
-    if (!/^\d{4}$/.test(code.trim())) {
+    if (!/^\d{4}$/.test(loginCode.trim())) {
       setErrorMessage('Please enter a valid 4-digit code.');
       return;
     }
@@ -155,8 +153,8 @@ export default function HomeScreen() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: email.trim().toLowerCase(),
-          code: code.trim(),
+          email: loginEmail.trim().toLowerCase(),
+          code: loginCode.trim(),
         }),
       });
 
@@ -214,6 +212,16 @@ export default function HomeScreen() {
       {step === 'email' && (
         <>
           <Text style={styles.heading}>Welcome!</Text>
+          <Pressable
+            style={styles.secondaryButton}
+            disabled={loading}
+            onPress={() => login(
+              process.env.EXPO_PUBLIC_REVIEW_EMAIL || '',
+              process.env.EXPO_PUBLIC_REVIEW_CODE || ''
+            )}
+          >
+            <Text style={styles.secondaryText}>Demo</Text>
+          </Pressable>
           <Text style={styles.description}>
             Enter your email to get started.
           </Text>
@@ -262,7 +270,7 @@ export default function HomeScreen() {
 
           <Pressable
             style={[styles.button, loading && styles.disabled]}
-            onPress={login}
+            onPress={() => login()}
             disabled={loading}
           >
             {loading ? (
@@ -304,12 +312,12 @@ export default function HomeScreen() {
 
           {weather ? (
             <>
-              <Text style={styles.city}>📍 {weather.city}</Text>
+              <Text style={styles.city}>?뱧 {weather.city}</Text>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Today's Weather ☀️</Text>
+                <Text style={styles.cardTitle}>Today's Weather ?截?/Text>
                 <Text style={styles.temperature}>
-                  {weather.today.temperature}°C
+                  {weather.today.temperature}째C
                 </Text>
                 <Text style={styles.weatherText}>
                   {weather.today.condition}
@@ -320,9 +328,9 @@ export default function HomeScreen() {
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Tomorrow's Weather 🌧️</Text>
+                <Text style={styles.cardTitle}>Tomorrow's Weather ?뙢截?/Text>
                 <Text style={styles.temperature}>
-                  {weather.tomorrow.temperature}°C
+                  {weather.tomorrow.temperature}째C
                 </Text>
                 <Text style={styles.weatherText}>
                   {weather.tomorrow.condition}
@@ -343,7 +351,7 @@ export default function HomeScreen() {
             disabled={loading}
             onPress={() => router.push('/chat')}
           >
-            <Text style={styles.buttonText}>Open Weatherly Chat 💬</Text>
+            <Text style={styles.buttonText}>Open Weatherly Chat ?뮠</Text>
           </Pressable>
 
           <Pressable
