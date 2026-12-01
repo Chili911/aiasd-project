@@ -10,14 +10,52 @@
     "An assistant may propose a draft of the scenarios (ASSIGNMENT_10 §1.1). You choose and rewrite each scenario yourself, and your AI log says what you took, what you changed and what you refused. Your English or Turkish is not graded. A person reads it.",
     "Add as many objects as you need, with a comma between them. You may delete this block after you read it. The checker ignores it."
   ],
+
+
+
   "week": 10,
   "scenarios": [
     {
       "id": "UAT-01",
       "category": "core",
-      "req": "",
-      "task": "",
-      "done_when": ""
+      "req": "REQ-002",
+      "task": "You are going out tomorrow. Log into your account and find out what the weather will be like in Istanbul today and tomorrow.",
+      "done_when": "The user logs in successfully and sees the temperature, weather conditions and precipitation information for both days."
+    },
+    {
+      "id": "UAT-02",
+      "category": "account",
+      "req": "REQ-001",
+      "task": "You are using Weatherly for the first time and want to access your account using your email address.",
+      "done_when": "The user receives a 4-digit code within one minute and successfully logs in using the code within 10 minutes."
+    },
+    {
+      "id": "UAT-03",
+      "category": "feature",
+      "req": "REQ-003",
+      "task": "You are planning to go outside and want to know what clothes and accessories are suitable for the weather.",
+      "done_when": "The app displays clothing and accessory recommendations that match the weather forecast."
+    },
+    {
+      "id": "UAT-04",
+      "category": "feature",
+      "req": "REQ-004",
+      "task": "You want to personalize your avatar by changing its hair, makeup and clothing.",
+      "done_when": "The selected hair, makeup and clothing options appear on the avatar."
+    },
+    {
+      "id": "UAT-05",
+      "category": "chatbot",
+      "req": "REQ-010",
+      "task": "You are unsure what to wear tomorrow and want to ask the chatbot about the weather and suitable clothes.",
+      "done_when": "The logged-in user receives a relevant weather answer and outfit recommendation based on their own data."
+    },
+    {
+      "id": "UAT-06",
+      "category": "error",
+      "req": "REQ-001",
+      "task": "You accidentally enter an incorrect login code while trying to access your account.",
+      "done_when": "The incorrect code is rejected, an error message is displayed and the user is not logged in."
     }
   ]
 }

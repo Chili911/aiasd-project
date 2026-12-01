@@ -9,13 +9,15 @@
     "Type this file yourself, by hand, right after the turn. No assistant writes, translates or corrects it. Your English or Turkish is not graded. A person reads it.",
     "You may delete this block after you read it. The checker ignores it."
   ],
+
+ 
   "week": 10,
   "participated": [
     {
-      "owner": "",
-      "device": "",
-      "uats": [],
-      "note": ""
+      "owner": "230504592",
+      "device": "Samsung Galaxy S23 Ultra",
+      "uats": ["UAT-01"],
+      "note": "The app was easy to use and the interface was fun and interactive."
     }
   ]
 }

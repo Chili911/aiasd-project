@@ -1,36 +1,30 @@
+
 # Week 10 — Deployment diagram
-
-<!--
-ASSIGNMENT_10 §4.5. Draw where each part of your product runs, with an arrow for each connection and its protocol.
-Name the real host, database, LLM API and e-mail service that you use. Replace the example below with your own.
-An assistant may help you draw it; you must check that every node exists in your system.
-
-Ürününün her parçasının nerede çalıştığını, her bağlantı için protokolüyle birlikte bir okla çiz. Kullandığın
-gerçek barındırma yerini, veritabanını, LLM API'sini ve e-posta servisini adlandır. Aşağıdaki örneği kendininkiyle
-değiştir. Bir asistan çizmene yardım edebilir; her düğümün sisteminde gerçekten var olduğunu kontrol etmelisin.
-
-Delete the comments when you are done. / Bitirince yorumları sil.
--->
 
 ## The diagram
 
 ```mermaid
 flowchart LR
-  phone["Phone: the app<br/>(from Google Play)"] -->|HTTPS, JSON| server["Server: FastAPI<br/>(Render)"]
-  server --> db[("Database: SQLite<br/>on the server's disk")]
+  phone["Phone: Weatherly App<br/>(Expo / React Native)"] -->|HTTPS, JSON| server["Server: FastAPI<br/>(Render)"]
   server -->|HTTPS| llm["LLM API: Gemini"]
-  server -->|SMTP| mail["E-mail service: Brevo"]
-  store["Google Play"] -.->|installs| phone
+  server -->|SMTP / TLS| mail["E-mail service: Gmail SMTP"]
+  server --> memory["Server memory: Login codes and tokens"]
+  store["Huawei AppGallery"] -.->|App installation| phone
+  expo["Expo EAS"] -.->|APK build| store
 ```
 
 ## The nodes
 
-<!-- One sentence for each node: what runs there. / Her düğüm için bir cümle: orada ne çalışıyor. -->
-
 | Node | What runs there |
 |---|---|
-|  |  |
+| Phone | The Weatherly mobile application runs on Android using Expo and React Native. |
+| Render | The FastAPI backend handles authentication, weather requests and chatbot requests. |
+| Server memory | Login codes and authentication tokens are stored in server memory. |
+| Gemini API | The AI chatbot answers weather questions and provides outfit recommendations. |
+| Gmail SMTP | The email service sends 4-digit login codes to users. |
+| Huawei AppGallery | The selected store for distributing Weatherly to Android users. |
+| Expo EAS | Builds the Android APK for testing and distribution. |
 
 ## The key of the LLM API
 
-<!-- Where is the key kept? Never write the key itself. / Anahtar nerede tutuluyor? Anahtarın kendisini asla yazma. -->
+The LLM API key is kept in the backend environment variables on Render. It is not included in the mobile application or committed to GitHub.

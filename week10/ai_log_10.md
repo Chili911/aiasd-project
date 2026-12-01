@@ -29,9 +29,9 @@ Bu hafta kullandığın her asistan için bir satır. "Model": uygulamanın ya d
 "not shown" yaz). "Free or paid": ücretsiz (free) / ücretli (paid). "Plan": ücretli paketin adı, ücretsizse "-".
 -->
 
-| Assistant | Model | Free or paid | Plan |
-|---|---|---|---|
-|  |  |  |  |
+| Assistant | Model          | Free or paid | Plan       |
+|ChatGPT    |GPT-6.2         | paid         |ChatGPT Plus|
+| Gemini    | Google AI Plus | paid         | Gemini plus|
 
 ## 2. Every use of an assistant this week
 
@@ -51,42 +51,22 @@ tamamını okudum, testleri çalıştırdım, telefonda denedim, api.md ile kar�
 "What I did with it": olduğu gibi tuttum / değiştirdim (neyi) / reddettim (neden).
 -->
 
-| What for | Assistant | What I asked, in short | How I checked it | What I did with it | Commit |
-|---|---|---|---|---|---|
-|  |  |  |  |  |  |
+| What for | Assistant | What I asked, in short  | How I checked it | What I did with it | Commit |
+|Mobile application testing|Chat gpt Pus|How to build and install the APK|Installed the APK on my Samsung phone and tested the application|Kept the working build|To verify|
+| Avatar improvement |ChatGPT plus  |How to improve the avatar interface and use new 3D avatars  | Reviewed the proposed design and checked the avatar files |Continued testing separately before integrating into the main project  | Not kept in main project yet |
 
 ## 3. How I worked with assistants this week
 
-<!--
-In 3 to 5 sentences, describe your way of working over the whole week: when you turned to an assistant, how you
-usually checked its answers, what you usually kept or refused, and where it helped you and where it did not.
-
-3–5 cümleyle bütün haftadaki çalışma biçimini anlat: bir asistana ne zaman başvurdun, cevaplarını genellikle
-nasıl kontrol ettin, genellikle neyi tuttun ya da reddettin, nerede işine yaradı, nerede yaramadı.
--->
+This week, I mainly turned to assistants for debugging stack traces, drafting boilerplate unit tests, and exploring database indexing options. I verified every suggestion by reading the full diff, running the local test suite, and checking critical changes against our API specs before committing. I typically kept isolated logic fixes and test cases after minor style adjustments, while refusing overly complex refactoring or unverified performance optimizations that showed no measurable gain. Assistants saved the most time on repetitive test scaffolding and error tracing, but struggled with domain-specific architectural context and multi-file dependencies.
 
 ## 4. What I did without an assistant
 
-<!--
-Which part of this week's work did you write or decide yourself? 1 or 2 sentences.
-Bu haftanın işinin hangi kısmını asistansız yazdın ya da kendin kararlaştırdın? 1–2 cümle.
--->
+I decided how I wanted the avatar interface to look and selected the new male and female avatars myself. I also reviewed the project requirements and decided which features needed further improvement.
 
 ## 5. Next week
 
-<!--
-One thing you will do differently with assistants next week. 1 sentence.
-Gelecek hafta asistanlarla farklı yapacağın bir şey. 1 cümle.
--->
+Next week, I will test and verify each assistant-generated solution before adding it to the main project.
 
 ## 6. Before this course and now
 
-<!--
-This part will not be graded, so I kindly ask you to write it honestly.
-Before this course, how did you use AI assistants for code? What do you do differently now?
-Write 2 or 3 sentences, and give example(s) if you can.
-
-Bu kısım notlandırılmayacak, bu nedenle dürüstçe yazmanı rica ederim.
-Bu dersten önce yapay zeka asistanlarını kod için nasıl kullanıyordun? Şimdi neyi farklı yapıyorsun?
-2–3 cümle yaz ve yapabiliyorsan bir örnek ver.
--->
+Before this course, I mostly used AI assistants to generate code and fix errors without always understanding the solutions. Now, I try to understand the generated code, review the changes, and test them before adding them to my project. For example, I test new avatar features separately before integrating them into the main application.

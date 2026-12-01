@@ -11,18 +11,41 @@
     "Type this file yourself, by hand, right after the turn. No assistant writes, translates or corrects it. Your English or Turkish is not graded. A person reads it.",
     "Add as many objects as you need, with a comma between them. You may delete this block after you read it. The checker ignores it."
   ],
+  
   "week": 10,
   "runs": [
     {
       "uat": "UAT-01",
-      "participant": "",
+      "participant": "230504592",
       "kind": "rehearsal",
-      "device": "",
-      "version": "",
-      "result": "",
-      "minutes": 0,
-      "note": "",
+      "device": "Samsung Galaxy S24 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 15,
+      "note": "good, but the user was confused about the weather forcast for tomorrow",
       "evidence": ""
+    },
+    {
+      "uat": "UAT-03",
+      "participant": "230504592",
+      "kind": "rehearsal",
+      "device": "Samsung Galaxy S24 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 12,
+      "note": "not bad but the interface can improve",
+      "evidence": "uat/230504592_UAT-03.png"
+    },
+    {
+      "uat": "UAT-05",
+      "participant": "230504592",
+      "kind": "rehearsal",
+      "device": "Samsung Galaxy S24 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 17,
+      "note": "The chat bot was very helpful and fun",
+      "evidence": "uat/230504592_UAT-05.png"
     }
   ]
 }

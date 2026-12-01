@@ -4,7 +4,10 @@
     "build: the link of your new build with the Demo button (ASSIGNMENT_10 §4.5): the expo.dev link of an Expo Android build, the link of a GitHub release named week10 with your APK (not Expo), or the public TestFlight link (Apple App Store). Write it by the end of the lecture.",
     "Your repository is private; never write these values in your code or in .env.example. You may delete this block after you read it. The checker ignores it."
   ],
-  "email": "",
-  "code": "",
-  "build": ""
+
+ 
+
+  "email": "review@weatherly.app",
+  "code": "4826",
+  "build": "https://expo.dev/artifacts/eas/QHzpnjUaMAzwyE6FetvXqwaxpKXvY6DIXwTwZ_ao4SE.apk"
 }
