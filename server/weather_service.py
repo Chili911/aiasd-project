@@ -1,5 +1,6 @@
 import json
 import math
+import urllib.error
 import urllib.request
 import urllib.parse
 from fastapi import HTTPException
@@ -15,18 +16,26 @@ WEATHER_TIMEOUT = 15
 
 def fetch_json(url, params):
     query = urllib.parse.urlencode(params)
+    request = urllib.request.Request(
+        f"{url}?{query}",
+        headers={"User-Agent": "Weatherly/1.1", "Accept": "application/json"}
+    )
 
     try:
-        with urllib.request.urlopen(
-            f"{url}?{query}", timeout=WEATHER_TIMEOUT
-        ) as response:
+        with urllib.request.urlopen(request, timeout=WEATHER_TIMEOUT) as response:
             return json.loads(response.read().decode("utf-8"))
-
+    except urllib.error.HTTPError as error:
+        details = error.read(500).decode("utf-8", errors="replace")
+        print(f"[WEATHER ERROR] HTTP {error.code}: {details}", flush=True)
+    except urllib.error.URLError as error:
+        print(f"[WEATHER ERROR] Network: {error.reason}", flush=True)
     except (OSError, ValueError) as error:
-        raise HTTPException(
-            status_code=503,
-            detail="Weather service unavailable. Please try again."
-        ) from error
+        print(f"[WEATHER ERROR] {type(error).__name__}: {error}", flush=True)
+
+    raise HTTPException(
+        status_code=503,
+        detail="Weather service unavailable. Please try again."
+    )
 
 
 def find_city(city):
