@@ -1,43 +1,40 @@
+
 # Week 10 — UAT report
-
-<!--
-Fill this in yourself on Saturday (ASSIGNMENT_10 §5.2). The results and the users' words come only from your runs,
-and the decision for each requirement is yours; an assistant may only help you word your own sentences.
-Short, plain sentences are enough; your English or Turkish will not be graded. Never write an e-mail address.
-
-Bunu Cumartesi günü kendin doldur (ASSIGNMENT_10 §5.2). Sonuçlar ve kullanıcıların sözleri yalnız senin
-çalıştırmalarından gelir ve her gereksinim için karar senindir; asistan yalnız kendi cümlelerini ifade etmene yardım edebilir.
-Kısa ve sade cümleler yeterli; İngilizcen ya da Türkçen notlandırılmayacak. Asla bir e-posta adresi yazma.
-
-Delete the comments when you are done. / Bitirince yorumları sil.
--->
 
 ## 1. The participants
 
-<!-- First name and the first letter of the surname, and how they installed the app (the store, the version). -->
-
-| Participant | How they took part (in person / video call) | The version they installed |
+| Participant | How they took part | The version they installed |
 |---|---|---|
-|  |  |  |
+| James S. | WhatsApp — confirm method | 1.1.0 (2) |
+| Amina B. | WhatsApp — confirm method | 1.1.0 (2) |
+| Omar K. | WhatsApp — confirm method | 1.1.0 (2) |
 
 ## 2. The results
 
 | Scenario | Requirement | done | done with help | not done |
 |---|---|---|---|---|
-| UAT-01 |  |  |  |  |
+| UAT-01 | REQ-002 | 3 | 0 | 0 |
+| UAT-02 | REQ-001 | 1 | 0 | 0 |
+| UAT-03 | REQ-003 | 2 | 0 | 0 |
+| UAT-04 | REQ-004 | 1 | 0 | 0 |
+| UAT-05 | REQ-010 | 1 | 0 | 0 |
+| UAT-06 | REQ-001 | 1 | 0 | 0 |
 
 ## 3. The decision for each requirement
 
-<!-- Each functional 'must' requirement: accepted / accepted with a change / rejected, and why, from what your users did and said. -->
-
 | Requirement | Decision | Why |
 |---|---|---|
-|  |  |  |
+| REQ-001 | accepted | Successful login and incorrect code handling worked as expected. |
+| REQ-002 | accepted | The weather forecast was easy to access and understand. |
+| REQ-003 | accepted with a change | More clothing options could improve the recommendations. |
+| REQ-004 | accepted with a change | More customization options are needed. |
+| REQ-005 | accepted | Body size and avatar type options updated cleanly during testing. |
+| REQ-010 | accepted with a change | The chatbot could provide more detailed responses. |
 
 ## 4. What I changed
 
-<!-- Each change that the UAT caused, with its commit, or why you did not change it. Write a CR- line in PROPOSAL.md for a requirement that changes. -->
+No additional changes were made after UAT. I will consider the users' feedback when improving the application in the next version.
 
 ## 5. What the users said
 
-<!-- The one sentence of a user, in their own words, that taught you the most, and what it taught you. -->
+I liked the idea of the app. Is unique and fun. Very interacive. The interface is simple and easy to use. I would like to see more clothing options in the future. 

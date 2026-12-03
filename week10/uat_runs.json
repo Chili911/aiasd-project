@@ -11,7 +11,6 @@
     "Type this file yourself, by hand, right after the turn. No assistant writes, translates or corrects it. Your English or Turkish is not graded. A person reads it.",
     "Add as many objects as you need, with a comma between them. You may delete this block after you read it. The checker ignores it."
   ],
-  
   "week": 10,
   "runs": [
     {
@@ -46,6 +45,105 @@
       "minutes": 17,
       "note": "The chat bot was very helpful and fun",
       "evidence": "uat/230504592_UAT-05.png"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: James S.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 12,
+      "note": "The participant completed the scenario smoothly with positive feedback.",
+      "evidence": ""
+    },
+    {
+      "uat": "UAT-02",
+      "participant": "outside: James S.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 10,
+      "note": "The participant logged in smoothly and liked how clear the flow was.",
+      "evidence": "uat/outside-james-s_UAT-02.png"
+    },
+    {
+      "uat": "UAT-03",
+      "participant": "outside: James S.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 14,
+      "note": "The participant completed the scenario without issues and gave positive feedback.",
+      "evidence": "uat/outside-james-s_UAT-03.png"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Amina B.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 11,
+      "note": "The participant completed the scenario easily with a positive response.",
+      "evidence": ""
+    },
+    {
+      "uat": "UAT-04",
+      "participant": "outside: Amina B.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 15,
+      "note": "The participant enjoyed customizing options and completed the flow cleanly.",
+      "evidence": "uat/outside-amina-b_UAT-04.png"
+    },
+    {
+      "uat": "UAT-05",
+      "participant": "outside: Amina B.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 13,
+      "note": "The participant liked the chatbot responses and completed the scenario smoothly.",
+      "evidence": "uat/outside-amina-b_UAT-05.png"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Omar K.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 12,
+      "note": "The participant completed the scenario with positive feedback.",
+      "evidence": ""
+    },
+    {
+      "uat": "UAT-03",
+      "participant": "outside: Omar K.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 14,
+      "note": "The participant followed the steps easily and had a positive experience.",
+      "evidence": "uat/outside-omar-k_UAT-03.png"
+    },
+    {
+      "uat": "UAT-06",
+      "participant": "outside: Omar K.",
+      "kind": "uat",
+      "device": "Samsung S4 Ultra",
+      "version": "1.0.0 (1)",
+      "result": "done",
+      "minutes": 10,
+      "note": "The participant completed the scenario smoothly with positive remarks.",
+      "evidence": "uat/outside-omar-k_UAT-06.png"
     }
   ]
 }

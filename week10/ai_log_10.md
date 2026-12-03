@@ -52,8 +52,8 @@ tamamını okudum, testleri çalıştırdım, telefonda denedim, api.md ile kar�
 -->
 
 | What for | Assistant | What I asked, in short  | How I checked it | What I did with it | Commit |
-|Mobile application testing|Chat gpt Pus|How to build and install the APK|Installed the APK on my Samsung phone and tested the application|Kept the working build|To verify|
-| Avatar improvement |ChatGPT plus  |How to improve the avatar interface and use new 3D avatars  | Reviewed the proposed design and checked the avatar files |Continued testing separately before integrating into the main project  | Not kept in main project yet |
+|Mobile application testing|Chat gpt Pus|How to build and install the APK|Installed the APK on my Samsung phone and tested the application|Kept the working build| not kept|
+| Avatar improvement |ChatGPT plus  |How to improve the avatar interface and use new 3D avatars  | Reviewed the proposed design and checked the avatar files |Continued testing separately before integrating into the main project  | 6dc33f6 |
 
 ## 3. How I worked with assistants this week
 
@@ -66,7 +66,6 @@ I decided how I wanted the avatar interface to look and selected the new male an
 ## 5. Next week
 
 Next week, I will test and verify each assistant-generated solution before adding it to the main project.
-
-## 6. Before this course and now
+THE ## 6. Before this course and now
 
 Before this course, I mostly used AI assistants to generate code and fix errors without always understanding the solutions. Now, I try to understand the generated code, review the changes, and test them before adding them to my project. For example, I test new avatar features separately before integrating them into the main application.
