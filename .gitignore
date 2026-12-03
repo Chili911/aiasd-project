@@ -54,3 +54,9 @@ faiss_index/
 .env.*
 !.env.example
 login_code.txt
+
+# Private Android signing credentials
+*.jks
+*.keystore
+credentials.json
+key.properties
