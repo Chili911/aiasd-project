@@ -215,12 +215,14 @@ STRONG: Weatherly is intended to be free for users, with no commercial purpose a
 
 WHY: Weatherly may face problems such as inaccurate weather data, API failures, slow loading, or difficulties connecting different features. Unexpected errors could also affect recommendations or the user experience. To manage these risks, we will test the app regularly, handle API errors properly, use reliable data sources, and keep backup options where possible. We will also test each feature separately before combining everything into the final product. 
 
-WHAT: The main risks before Week 11 are an unfamiliar weather API, limited access to some devices, and free hosting limits. We will test the API early, with sample weather data as a fallback if it fails. We will test on available Galaxy devices and use an Android emulator for devices we cannot access. We will check hosting limits early and reduce usage or move to another free host if needed. For S0, we chose Samsung Galaxy Store because Weatherly targets Galaxy users. Publishing has no sign-up or annual fee, and we will use its beta testing before submitting early for review.
+
+WHAT: The main risks before Week 11 are an unfamiliar weather API, limited access to some devices, and free hosting limits. We will test the API early, with sample weather data as a fallback if it fails. We will test on available Galaxy devices and use an Android emulator for devices we cannot access. We will check hosting limits early and reduce usage or move to another free host if needed. We chose Huawei AppGallery as the store for Weatherly. We will use its testing features before submitting the application for review.
 
 
 WEAK: he project may face unexpected technical issues, such as API failures, device compatibility problems, or hosting limits. We will identify these risks early, test them during development, and prepare backup solutions to avoid delays. 
 
-STRONG: Samsung Galaxy Store has no sign-up or annual publishing fee. We will begin beta testing and submit early enough to allow time for review. Fallback: provide the tested APK directly if store publication is delayed. 2. Weather API: The API will be tested early in development to make sure it works reliably. Fallback: use saved sample weather data if the API becomes unavailable. 3. Free hosting: We will check the hosting limits before deployment and test the app under those limits. Fallback: reduce usage or move to another free hosting service if the limits cause problems.
+
+STRONG: Huawei AppGallery is our selected store. We will begin beta testing and submit early enough to allow time for review. Fallback: provide the tested APK directly if store publication is delayed. 2. Weather API: The API will be tested early in development to make sure it works reliably. Fallback: use saved sample weather data if the API becomes unavailable. 3. Free hosting: We will check the hosting limits before deployment and test the app under those limits. Fallback: reduce usage or move to another free hosting service if the limits cause problems.
 
 
 ## Change log (about 300 characters)
@@ -231,3 +233,4 @@ STRONG: Samsung Galaxy Store has no sign-up or annual publishing fee. We will be
 2026-10-15 -  Fixed TC-003-01 and updated home.html button styling to improve outfit recommendation link visibility serving REQ-003.
 2026-10-23 — Added TC-001-04 to week04/test_cases.json to cover expired login codes under REQ-001.
 2026-11-17 — Write your chatbot change description here, mentioning REQ-010, TC-010-01, and the POST /chat row in week05/api.md.
+2026-12-03 — §12: Updated the selected store from Samsung Galaxy Store to Huawei AppGallery to match week04/store.json and the current publishing process.
