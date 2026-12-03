@@ -35,33 +35,42 @@ class LayeredAvatar extends StatelessWidget {
       _ => 1.0,
     };
 
-    return Transform.scale(
-      scaleX: bodyScale,
-      scaleY: heightScale,
-      alignment: Alignment.bottomCenter,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            '$basePath/outfits/$outfit.png',
-            fit: BoxFit.contain,
-            alignment: Alignment.bottomCenter,
-            gaplessPlayback: true,
-            errorBuilder: (_, error, stackTrace) {
-              return Image.asset(
-                '$basePath/default.png',
-                fit: BoxFit.contain,
-              );
-            },
-          ),
-          for (final layer in layers)
-            Image.asset(
-              '$basePath/$layer',
-              fit: BoxFit.contain,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Center(
+          child: SizedBox(
+            width: constraints.maxWidth / 1.12,
+            height: constraints.maxHeight / 1.10,
+            child: Transform.scale(
+              scaleX: bodyScale,
+              scaleY: heightScale,
+              alignment: Alignment.bottomCenter,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    '$basePath/outfits/$outfit.png',
+                    fit: BoxFit.contain,
+                    alignment: Alignment.bottomCenter,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, error, stackTrace) {
+                      return Image.asset(
+                        '$basePath/default.png',
+                        fit: BoxFit.contain,
+                      );
+                    },
+                  ),
+                  for (final layer in layers)
+                    Image.asset(
+                      '$basePath/$layer',
+                      fit: BoxFit.contain,
+                    ),
+                ],
+              ),
             ),
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 }
