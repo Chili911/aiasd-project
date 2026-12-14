@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 class ApiService {
@@ -15,10 +16,9 @@ class ApiService {
   };
 
   static Future<dynamic> get(String endpoint) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: headers,
-    ).timeout(const Duration(seconds: 30));
+    final response = await http
+        .get(Uri.parse('$baseUrl$endpoint'), headers: headers)
+        .timeout(const Duration(seconds: 30));
 
     return handleResponse(response);
   }
@@ -27,27 +27,32 @@ class ApiService {
     String endpoint,
     Map<String, dynamic> data,
   ) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: headers,
-      body: jsonEncode(data),
-    ).timeout(const Duration(seconds: 30));
+    final response = await http
+        .post(
+          Uri.parse('$baseUrl$endpoint'),
+          headers: headers,
+          body: jsonEncode(data),
+        )
+        .timeout(const Duration(seconds: 30));
 
     return handleResponse(response);
   }
 
   static dynamic handleResponse(http.Response response) {
-    final data = jsonDecode(response.body);
+    dynamic data;
 
-    if (response.statusCode >= 200 &&
-        response.statusCode < 300) {
+    try {
+      data = jsonDecode(response.body);
+    } on FormatException {
+      throw Exception('Server temporarily unavailable. Please try again.');
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
       return data;
     }
 
     throw Exception(
-      data is Map
-          ? data['detail'] ?? 'Server error'
-          : 'Server error',
+      data is Map ? data['detail'] ?? 'Server error' : 'Server error',
     );
   }
 
@@ -56,10 +61,7 @@ class ApiService {
   }
 
   static Future<void> login(String email, String code) async {
-    final data = await post('/auth/login', {
-      'email': email,
-      'code': code,
-    });
+    final data = await post('/auth/login', {'email': email, 'code': code});
 
     token = data['token'] as String;
   }

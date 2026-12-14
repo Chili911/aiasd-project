@@ -29,6 +29,7 @@ load_dotenv(ROOT_DIR / ".env")
 load_dotenv(ROOT_DIR / "server" / ".env")
 
 from server import course_login
+from server.weather_security import protect_weather_endpoint
 from server.email_service import send_verification_email
 from server.weather_service import (
     get_live_weather,
@@ -211,7 +212,7 @@ def get_countries() -> dict:
     return {"countries": countries}
 
 # Worldwide location search
-@app.get("/api/locations")
+@app.get("/api/locations", dependencies=[Depends(protect_weather_endpoint)])
 def get_locations(query: str = "", country_code: str = "") -> dict:
     """Search worldwide locations."""
     return {
@@ -220,7 +221,7 @@ def get_locations(query: str = "", country_code: str = "") -> dict:
 
 
 # REQ-002: Live weather forecasts
-@app.get("/api/weather")
+@app.get("/api/weather", dependencies=[Depends(protect_weather_endpoint)])
 def get_weather(
     city: str = "",
     latitude: float | None = None,
@@ -236,7 +237,7 @@ def get_weather(
 
 
 # REQ-003: Dynamic outfit recommendations
-@app.get("/api/outfits")
+@app.get("/api/outfits", dependencies=[Depends(protect_weather_endpoint)])
 def get_outfits(
     city: str = "",
     latitude: float | None = None,
@@ -276,7 +277,11 @@ def get_outfits(
             }
             for day in weather["forecast"]
         ],
-        "source": weather["source"]
+        "source": weather["source"],
+        "cached": weather.get("cached", False),
+        "stale": weather.get("stale", False),
+        "last_updated": weather.get("last_updated"),
+        "cache_age_seconds": weather.get("cache_age_seconds")
     }
 
 

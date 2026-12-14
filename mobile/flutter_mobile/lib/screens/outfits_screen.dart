@@ -1,5 +1,5 @@
-
 import 'package:material_ui/material_ui.dart';
+
 import '../services/api_service.dart';
 import '../services/location_service.dart';
 import '../theme/theme_controller.dart';
@@ -42,12 +42,14 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
     if (location == null) return;
 
     try {
-      final query = Uri(queryParameters: {
-        'city': location['city'].toString(),
-        'country': location['country']?.toString() ?? '',
-        'latitude': location['latitude'].toString(),
-        'longitude': location['longitude'].toString(),
-      }).query;
+      final query = Uri(
+        queryParameters: {
+          'city': location['city'].toString(),
+          'country': location['country']?.toString() ?? '',
+          'latitude': location['latitude'].toString(),
+          'longitude': location['longitude'].toString(),
+        },
+      ).query;
 
       final data = await ApiService.get('/api/outfits?$query');
 
@@ -70,9 +72,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
   Future<void> chooseLocation() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const LocationSearchScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const LocationSearchScreen()),
     );
   }
 
@@ -107,32 +107,21 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
 
     if (parsed == null) return 'Day ${index + 1}';
 
-    const weekdays = [
-      'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
-    ];
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     return weekdays[parsed.weekday - 1];
   }
 
   String weatherTip(Map day) {
-    final condition =
-        (day['condition'] ?? '').toString().toLowerCase();
+    final condition = (day['condition'] ?? '').toString().toLowerCase();
 
-    final rain = num.tryParse(
-      '${day['rain_probability'] ?? ''}',
-    );
+    final rain = num.tryParse('${day['rain_probability'] ?? ''}');
 
-    final high = num.tryParse(
-      '${day['max_temperature'] ?? ''}',
-    );
+    final high = num.tryParse('${day['max_temperature'] ?? ''}');
 
-    final low = num.tryParse(
-      '${day['min_temperature'] ?? ''}',
-    );
+    final low = num.tryParse('${day['min_temperature'] ?? ''}');
 
-    final wind = num.tryParse(
-      '${day['wind_speed'] ?? ''}',
-    );
+    final wind = num.tryParse('${day['wind_speed'] ?? ''}');
 
     if (condition.contains('snow')) {
       return 'Stay warm with insulating layers and shoes '
@@ -189,21 +178,17 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
 
     final muted = palette.text.withValues(alpha: 0.7);
 
-    final rawForecast =
-        outfits is Map ? outfits['forecast'] : null;
+    final rawForecast = outfits is Map ? outfits['forecast'] : null;
 
-    final forecast =
-        rawForecast is List ? rawForecast : [];
+    final forecast = rawForecast is List ? rawForecast : [];
 
-    final day = forecast.isNotEmpty &&
-            selectedDay < forecast.length
+    final day = forecast.isNotEmpty && selectedDay < forecast.length
         ? forecast[selectedDay]
         : null;
 
-    final recommendations =
-        day is Map && day['outfits'] is List
-            ? day['outfits'] as List
-            : [];
+    final recommendations = day is Map && day['outfits'] is List
+        ? day['outfits'] as List
+        : [];
 
     return Scaffold(
       body: WeatherBackground(
@@ -212,9 +197,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  20, 24, 20, 24,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
                 children: [
                   Row(
                     children: [
@@ -233,19 +216,13 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                         onPressed: loading || location == null
                             ? null
                             : loadOutfits,
-                        icon: Icon(
-                          Icons.refresh,
-                          color: palette.accent,
-                        ),
+                        icon: Icon(Icons.refresh, color: palette.accent),
                       ),
                     ],
                   ),
                   Text(
                     'A little comfort, whatever the weather.',
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: muted, fontSize: 13),
                   ),
                   const SizedBox(height: 20),
 
@@ -267,18 +244,14 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                               location == null
                                   ? 'Choose your location'
                                   : '${location['city']}, '
-                                    '${location['country'] ?? ''}',
+                                        '${location['country'] ?? ''}',
                               style: TextStyle(
                                 color: palette.text,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
-                          Icon(
-                            Icons.search,
-                            color: palette.accent,
-                            size: 20,
-                          ),
+                          Icon(Icons.search, color: palette.accent, size: 20),
                         ],
                       ),
                     ),
@@ -289,9 +262,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                     Padding(
                       padding: const EdgeInsets.all(30),
                       child: Center(
-                        child: CircularProgressIndicator(
-                          color: palette.accent,
-                        ),
+                        child: CircularProgressIndicator(color: palette.accent),
                       ),
                     ),
 
@@ -308,9 +279,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                             onPressed: loadOutfits,
                             child: Text(
                               'Try again',
-                              style: TextStyle(
-                                color: palette.accent,
-                              ),
+                              style: TextStyle(color: palette.accent),
                             ),
                           ),
                         ],
@@ -339,13 +308,23 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                     ),
 
                   if (forecast.isNotEmpty) ...[
+                    if (outfits['stale'] == true) ...[
+                      GlassCard(
+                        child: Text(
+                          'Live weather is temporarily unavailable. '
+                          'Recommendations use previously saved weather.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: palette.text),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     SizedBox(
                       height: 42,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: forecast.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(width: 8),
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (context, index) {
                           final selected = selectedDay == index;
 
@@ -354,20 +333,16 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                               setState(() => selectedDay = index);
                             },
                             child: AnimatedContainer(
-                              duration: const Duration(
-                                milliseconds: 180,
-                              ),
+                              duration: const Duration(milliseconds: 180),
                               alignment: Alignment.center,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? palette.accent
-                                        .withValues(alpha: 0.28)
+                                    ? palette.accent.withValues(alpha: 0.28)
                                     : palette.glassColor,
-                                borderRadius:
-                                    BorderRadius.circular(15),
+                                borderRadius: BorderRadius.circular(15),
                                 border: Border.all(
                                   color: palette.accent.withValues(
                                     alpha: selected ? 0.8 : 0.2,
@@ -375,10 +350,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                                 ),
                               ),
                               child: Text(
-                                dayLabel(
-                                  index,
-                                  forecast[index]['date'],
-                                ),
+                                dayLabel(index, forecast[index]['date']),
                                 style: TextStyle(
                                   color: palette.text,
                                   fontWeight: selected
@@ -399,8 +371,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                       radius: 26,
                       padding: const EdgeInsets.all(20),
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             "${dayLabel(selectedDay, day['date']).toUpperCase()}'S WEATHER",
@@ -416,13 +387,10 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                             children: [
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      temperature(
-                                        day['max_temperature'],
-                                      ),
+                                      temperature(day['max_temperature']),
                                       style: TextStyle(
                                         color: palette.text,
                                         fontSize: 48,
@@ -440,13 +408,10 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                                 ),
                               ),
                               Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.end,
+                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Icon(
-                                    weatherIcon(
-                                      '${day['condition'] ?? ''}',
-                                    ),
+                                    weatherIcon('${day['condition'] ?? ''}'),
                                     size: 48,
                                     color: palette.accent,
                                   ),
@@ -502,22 +467,14 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                                 style: TextStyle(color: muted),
                               ),
                             ),
-                          for (
-                            int i = 0;
-                            i < recommendations.length;
-                            i++
-                          ) ...[
+                          for (int i = 0; i < recommendations.length; i++) ...[
                             Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 14,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               child: Row(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Padding(
-                                    padding:
-                                        const EdgeInsets.only(top: 7),
+                                    padding: const EdgeInsets.only(top: 7),
                                     child: Container(
                                       width: 6,
                                       height: 6,
@@ -544,9 +501,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                             if (i < recommendations.length - 1)
                               Divider(
                                 height: 1,
-                                color: palette.text.withValues(
-                                  alpha: 0.10,
-                                ),
+                                color: palette.text.withValues(alpha: 0.10),
                               ),
                           ],
                         ],
@@ -566,11 +521,13 @@ class _OutfitsScreenState extends State<OutfitsScreen> {
                     const SizedBox(height: 8),
                     Text(
                       weatherTip(day),
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 14,
-                        height: 1.6,
-                      ),
+                      style: TextStyle(color: muted, fontSize: 14, height: 1.6),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Weather data by ${outfits['source'] ?? 'Unknown provider'}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: muted, fontSize: 11),
                     ),
                   ],
                 ],

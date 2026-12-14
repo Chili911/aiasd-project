@@ -1,4 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../services/api_service.dart';
 import '../services/location_service.dart';
 import '../theme/theme_controller.dart';
@@ -34,9 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> chooseLocation() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const LocationSearchScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const LocationSearchScreen()),
     );
   }
 
@@ -60,12 +59,14 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final query = Uri(queryParameters: {
-        'city': location['city'].toString(),
-        'latitude': location['latitude'].toString(),
-        'longitude': location['longitude'].toString(),
-        'country': location['country']?.toString() ?? '',
-      }).query;
+      final query = Uri(
+        queryParameters: {
+          'city': location['city'].toString(),
+          'latitude': location['latitude'].toString(),
+          'longitude': location['longitude'].toString(),
+          'country': location['country']?.toString() ?? '',
+        },
+      ).query;
 
       final data = await ApiService.get('/api/weather?$query');
 
@@ -117,9 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (date == null) return '--';
 
-    const days = [
-      'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
-    ];
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     return days[date.weekday - 1];
   }
@@ -160,9 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: palette.text,
-              fontWeight: selected
-                  ? FontWeight.bold
-                  : FontWeight.normal,
+              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         ),
@@ -173,28 +170,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget forecastCard(Map item, int index) {
     final palette = ThemeController.of(context);
     final condition = item['condition']?.toString() ?? '';
-    final isDay = item['is_day'] != 0;
+    final isDay = item['is_day'] != 0 && item['is_day'] != false;
 
     return SizedBox(
       width: 74,
       child: GlassCard(
         radius: 36,
         glowing: index == 0,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 6,
-          vertical: 14,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              showHourly
-                  ? hourLabel(item['time'])
-                  : dayLabel(item['date']),
-              style: TextStyle(
-                color: palette.text,
-                fontSize: 12,
-              ),
+              showHourly ? hourLabel(item['time']) : dayLabel(item['date']),
+              style: TextStyle(color: palette.text, fontSize: 12),
             ),
             Icon(
               weatherIcon(condition, isDay: isDay),
@@ -203,9 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             Text(
               temperature(
-                showHourly
-                    ? item['temperature']
-                    : item['max_temperature'],
+                showHourly ? item['temperature'] : item['max_temperature'],
               ),
               style: TextStyle(
                 color: palette.text,
@@ -228,11 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget weatherDetail(
-    IconData icon,
-    String label,
-    String value,
-  ) {
+  Widget weatherDetail(IconData icon, String label, String value) {
     final palette = ThemeController.of(context);
 
     return Expanded(
@@ -282,9 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ? weather['forecast'] as List
         : [];
 
-    final forecasts = (showHourly ? hourly : weekly)
-        .whereType<Map>()
-        .toList();
+    final forecasts = (showHourly ? hourly : weekly).whereType<Map>().toList();
 
     return Scaffold(
       body: WeatherBackground(
@@ -320,10 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onPressed: loading || location == null
                             ? null
                             : loadWeather,
-                        icon: Icon(
-                          Icons.refresh,
-                          color: palette.accent,
-                        ),
+                        icon: Icon(Icons.refresh, color: palette.accent),
                       ),
                     ],
                   ),
@@ -355,9 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (loading)
                     const Padding(
                       padding: EdgeInsets.all(60),
-                      child: Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                      child: Center(child: CircularProgressIndicator()),
                     ),
 
                   if (error.isNotEmpty)
@@ -375,6 +351,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
 
                   if (current is Map) ...[
+                    if (weather['stale'] == true) ...[
+                      GlassCard(
+                        child: Text(
+                          'Live weather is temporarily unavailable. '
+                          'Showing previously saved weather data.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: palette.text),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     GestureDetector(
                       onTap: chooseLocation,
                       child: Column(
@@ -426,16 +413,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         'H: ${temperature(today['max_temperature'])}'
                         '    L: ${temperature(today['min_temperature'])}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: palette.text,
-                          fontSize: 15,
-                        ),
+                        style: TextStyle(color: palette.text, fontSize: 15),
                       ),
 
                     WeatherArtwork(
                       condition: '${current['condition'] ?? ''}',
-                      isDay: current['is_day'] == 1 ||
-                          current['is_day'] == true,
+                      isDay:
+                          current['is_day'] == 1 || current['is_day'] == true,
                       height: 260,
                     ),
 
@@ -447,7 +431,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           Row(
                             children: [
                               forecastTab('Hourly Forecast', true),
-                              forecastTab('Weekly Forecast', false),
+                              forecastTab(
+                                weekly.length >= 7
+                                    ? 'Weekly Forecast'
+                                    : 'Daily Forecast',
+                                false,
+                              ),
                             ],
                           ),
 
@@ -456,7 +445,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (forecasts.isEmpty)
                             const Padding(
                               padding: EdgeInsets.all(16),
-                              child: Text('Forecast unavailable. Try the other forecast tab.'),
+                              child: Text(
+                                'Forecast unavailable. Try the other forecast tab.',
+                              ),
                             )
                           else
                             SizedBox(
@@ -501,7 +492,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 18),
 
                     Text(
-                      'Weather data by Open-Meteo \u00B7 \u00B0C',
+                      'Weather data by ${weather['source'] ?? 'Unknown provider'} \u00B7 \u00B0C',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: palette.text.withValues(alpha: 0.5),

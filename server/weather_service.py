@@ -1,42 +1,122 @@
 import json
 import math
+import os
 import urllib.error
 import urllib.request
 import urllib.parse
-from fastapi import HTTPException
-import geonamescache
 import unicodedata
-from pathlib import Path  
+from pathlib import Path
+
+import geonamescache
+from fastapi import HTTPException
+
+from server.weather_manager import (
+    WeatherManager,
+    ProviderError,
+)
+from server.weather_backup import fetch_weather_api
+from server.weather_security import protect_geocoding
 
 
-GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
-WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+# ==========================================================
+# WEATHER PROVIDER CONFIGURATION
+# ==========================================================
+
+PROXY_URL = os.getenv(
+    "WEATHER_PROXY_URL", ""
+).rstrip("/")
+
+PROXY_SECRET = os.getenv(
+    "WEATHER_PROXY_SECRET", ""
+)
+
+GEOCODING_URL = (
+    f"{PROXY_URL}/v1/search"
+    if PROXY_URL
+    else "https://geocoding-api.open-meteo.com/v1/search"
+)
+
+WEATHER_URL = (
+    f"{PROXY_URL}/v1/forecast"
+    if PROXY_URL
+    else "https://api.open-meteo.com/v1/forecast"
+)
+
 WEATHER_TIMEOUT = 15
 
 
+# ==========================================================
+# HTTP REQUESTS
+# ==========================================================
+
 def fetch_json(url, params):
+    if url == GEOCODING_URL:
+        protect_geocoding()
+
     query = urllib.parse.urlencode(params)
+
+    headers = {
+        "User-Agent": "Weatherly/1.1",
+        "Accept": "application/json",
+    }
+
+    if PROXY_URL and url.startswith(PROXY_URL + "/"):
+        headers["Authorization"] = f"Bearer {PROXY_SECRET}"
+
     request = urllib.request.Request(
         f"{url}?{query}",
-        headers={"User-Agent": "Weatherly/1.1", "Accept": "application/json"}
+        headers=headers,
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=WEATHER_TIMEOUT) as response:
-            return json.loads(response.read().decode("utf-8"))
+        with urllib.request.urlopen(
+            request,
+            timeout=WEATHER_TIMEOUT
+        ) as response:
+            return json.loads(
+                response.read().decode("utf-8")
+            )
+
     except urllib.error.HTTPError as error:
-        details = error.read(500).decode("utf-8", errors="replace")
-        print(f"[WEATHER ERROR] HTTP {error.code}: {details}", flush=True)
-    except urllib.error.URLError as error:
-        print(f"[WEATHER ERROR] Network: {error.reason}", flush=True)
-    except (OSError, ValueError) as error:
-        print(f"[WEATHER ERROR] {type(error).__name__}: {error}", flush=True)
+        print(
+            f"[WEATHER ERROR] HTTP {error.code}",
+            flush=True
+        )
+
+        retry_after = error.headers.get(
+            "Retry-After", "0"
+        )
+
+        raise ProviderError(
+            status_code=error.code,
+            retry_after=(
+                int(retry_after)
+                if retry_after.isdigit()
+                else 0
+            ),
+        ) from None
+
+    except urllib.error.URLError:
+        print(
+            "[WEATHER ERROR] Network failure",
+            flush=True
+        )
+
+    except (OSError, ValueError):
+        print(
+            "[WEATHER ERROR] Invalid response",
+            flush=True
+        )
 
     raise HTTPException(
         status_code=503,
         detail="Weather service unavailable. Please try again."
     )
 
+
+# ==========================================================
+# LOCATION SERVICES
+# ==========================================================
 
 def find_city(city):
     city = city.strip()
@@ -64,22 +144,30 @@ def find_city(city):
 
     return results[0]
 
+
 gc = geonamescache.GeonamesCache()
+
 COUNTRIES = gc.get_countries()
 CITIES = gc.get_cities()
-
 REGIONS = {}
 
-region_file = Path(__file__).parent / "data" / "admin1CodesASCII.txt"
+region_file = (
+    Path(__file__).parent
+    / "data"
+    / "admin1CodesASCII.txt"
+)
 
 with region_file.open(encoding="utf-8") as file:
     for line in file:
         parts = line.strip().split("\t")
+
         if len(parts) >= 3:
             REGIONS[parts[0]] = parts[1]
 
+
 def normalize_name(value):
     value = unicodedata.normalize("NFKD", value)
+
     return "".join(
         c for c in value
         if not unicodedata.combining(c)
@@ -113,6 +201,55 @@ def find_country_code(name):
     return ""
 
 
+def search_local_cities(query, country_code=""):
+    normalized = normalize_name(query)
+    country_code = country_code.upper()
+
+    if len(normalized) < 2:
+        return []
+
+    matches = []
+
+    for city in CITIES.values():
+        if country_code and city["countrycode"] != country_code:
+            continue
+
+        name = normalize_name(city["name"])
+
+        if normalized not in name:
+            continue
+
+        matches.append(city)
+
+    matches.sort(
+        key=lambda city: (
+            normalize_name(city["name"]) == normalized,
+            normalize_name(city["name"]).startswith(normalized),
+            city.get("population", 0),
+        ),
+        reverse=True,
+    )
+
+    return [
+        {
+            "id": city["geonameid"],
+            "city": city["name"],
+            "country": COUNTRIES.get(
+                city["countrycode"], {}
+            ).get("name", ""),
+            "country_code": city["countrycode"],
+            "region": REGIONS.get(
+                city["countrycode"] + "." + city["admin1code"],
+                "",
+            ),
+            "latitude": city["latitude"],
+            "longitude": city["longitude"],
+            "timezone": city.get("timezone", "auto"),
+        }
+        for city in matches[:15]
+    ]
+
+
 def search_locations(query, country_code=""):
     query = query.strip()
     country_code = country_code.strip().upper()
@@ -128,7 +265,6 @@ def search_locations(query, country_code=""):
         if detected_code:
             query = city_name.strip()
             country_code = detected_code
-
 
     # Search cities within a selected province or state.
     if country_code:
@@ -159,7 +295,8 @@ def search_locations(query, country_code=""):
                     "country": COUNTRIES[country_code]["name"],
                     "country_code": country_code,
                     "region": REGIONS.get(
-                        country_code + "." + city["admin1code"], ""
+                        country_code + "." + city["admin1code"],
+                        ""
                     ),
                     "latitude": city["latitude"],
                     "longitude": city["longitude"],
@@ -167,13 +304,13 @@ def search_locations(query, country_code=""):
                 }
                 for city in cities[:15]
             ]
-        
+
     # Country searches return major cities.
     detected_country = find_country_code(query)
 
     if detected_country and (
-    not country_code or detected_country == country_code
-):
+        not country_code or detected_country == country_code
+    ):
         country = COUNTRIES[detected_country]
 
         cities = [
@@ -215,7 +352,12 @@ def search_locations(query, country_code=""):
     if country_code:
         params["countryCode"] = country_code
 
-    data = fetch_json(GEOCODING_URL, params)
+    try:
+        data = fetch_json(GEOCODING_URL, params)
+    except HTTPException as error:
+        if error.status_code == 429 or error.status_code >= 500:
+            return search_local_cities(query, country_code)
+        raise
 
     results = [
         location
@@ -252,18 +394,55 @@ def search_locations(query, country_code=""):
     ]
 
 
-# Resolve the exact selected location.
+# ==========================================================
+# LOCATION VALIDATION
+# ==========================================================
+
 def resolve_location(
     city="",
     latitude=None,
     longitude=None,
     country=""
 ):
-    # Preserve the existing city-name search.
     if latitude is None and longitude is None:
-        return find_city(city)
+        if not city.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="City is required."
+            )
 
-    # Both coordinates must be supplied together.
+        country_code = find_country_code(country) if country else ""
+
+        try:
+            result = find_city(city)
+
+            if not country_code or result.get("country_code") == country_code:
+                return result
+
+        except HTTPException as error:
+            if error.status_code not in (404, 429) and error.status_code < 500:
+                raise
+
+        matches = search_local_cities(city, country_code)
+
+        exact = [
+            match for match in matches
+            if normalize_name(match["city"]) == normalize_name(city)
+        ]
+
+        if not exact:
+            raise HTTPException(
+                status_code=404,
+                detail="No matching location found."
+            )
+
+        selected = exact[0]
+
+        return {
+            **selected,
+            "name": selected["city"],
+        }
+
     if latitude is None or longitude is None:
         raise HTTPException(
             status_code=422,
@@ -273,6 +452,7 @@ def resolve_location(
     try:
         latitude = float(latitude)
         longitude = float(longitude)
+
     except (TypeError, ValueError):
         raise HTTPException(
             status_code=422,
@@ -297,7 +477,6 @@ def resolve_location(
             detail="Longitude must be between -180 and 180."
         )
 
-    # Use the selected coordinates without searching again.
     return {
         "name": city.strip() or "Selected location",
         "country": country.strip(),
@@ -305,6 +484,10 @@ def resolve_location(
         "longitude": longitude
     }
 
+
+# ==========================================================
+# WEATHER CONDITION MAPPING
+# ==========================================================
 
 def weather_condition(code):
     conditions = {
@@ -341,6 +524,10 @@ def weather_condition(code):
     return conditions.get(code, "Unknown")
 
 
+# ==========================================================
+# CENTRAL WEATHER MANAGER
+# ==========================================================
+
 def get_live_weather(
     city="",
     latitude=None,
@@ -354,9 +541,32 @@ def get_live_weather(
         country=country
     )
 
+    manager = WeatherManager()
+
+    weather = manager.get_weather(
+        location,
+        fetch_open_meteo,
+        fetch_weather_api if os.getenv("WEATHERAPI_KEY") else None,
+    )
+
+    return {
+        **weather,
+        "city": location["name"],
+        "country": location.get("country"),
+        "latitude": location["latitude"],
+        "longitude": location["longitude"],
+    }
+
+
+# ==========================================================
+# PRIMARY PROVIDER: OPEN-METEO
+# ==========================================================
+
+def fetch_open_meteo(location):
     data = fetch_json(WEATHER_URL, {
         "latitude": location["latitude"],
         "longitude": location["longitude"],
+
         "current": (
             "temperature_2m,"
             "relative_humidity_2m,"
@@ -365,6 +575,7 @@ def get_live_weather(
             "wind_speed_10m,"
             "is_day"
         ),
+
         "daily": (
             "weather_code,"
             "temperature_2m_max,"
@@ -383,6 +594,7 @@ def get_live_weather(
             "precipitation_probability,"
             "is_day"
         ),
+
         "temperature_unit": "celsius",
         "wind_speed_unit": "kmh",
         "timezone": "auto",
@@ -393,10 +605,11 @@ def get_live_weather(
         current = data["current"]
         daily = data["daily"]
         hourly = data["hourly"]
+
         forecast = []
         hourly_forecast = []
 
-        # Return the next 24 hourly forecasts in the selected city's local time.
+        # Return the next 24 hourly forecasts.
         for i, hour in enumerate(hourly["time"]):
             if hour < current["time"]:
                 continue
@@ -407,13 +620,16 @@ def get_live_weather(
                 "condition": weather_condition(
                     hourly["weather_code"][i]
                 ),
-                "rain_probability": hourly["precipitation_probability"][i],
+                "rain_probability": (
+                    hourly["precipitation_probability"][i]
+                ),
                 "is_day": hourly["is_day"][i]
             })
 
             if len(hourly_forecast) >= 24:
                 break
 
+        # Build the daily forecast.
         for i, date in enumerate(daily["time"]):
             rain = daily["precipitation_probability_max"][i]
 
@@ -445,6 +661,7 @@ def get_live_weather(
             "latitude": location["latitude"],
             "longitude": location["longitude"],
             "timezone": data["timezone"],
+
             "current": {
                 "temperature": current["temperature_2m"],
                 "feels_like": current["apparent_temperature"],
@@ -456,6 +673,7 @@ def get_live_weather(
                 "is_day": current["is_day"],
                 "time": current["time"]
             },
+
             "today": forecast[0],
             "tomorrow": forecast[1],
             "forecast": forecast,
@@ -470,9 +688,16 @@ def get_live_weather(
         ) from error
 
 
+# ==========================================================
+# CLOTHING RECOMMENDATION ENGINE
+# ==========================================================
 
 def recommend_clothing(weather):
-    maximum = weather.get("max_temperature", weather.get("temperature"))
+    maximum = weather.get(
+        "max_temperature",
+        weather.get("temperature")
+    )
+
     minimum = weather.get("min_temperature")
     rain = weather.get("rain_probability")
     wind = weather.get("wind_speed") or 0
@@ -480,65 +705,144 @@ def recommend_clothing(weather):
 
     if maximum is None:
         return ["Temperature data unavailable"]
+
     if minimum is None:
         minimum = maximum
 
     feels_min = weather.get("feels_like_min")
     feels_max = weather.get("feels_like_max")
+
     feels_min = minimum if feels_min is None else feels_min
     feels_max = maximum if feels_max is None else feels_max
+
     average = (feels_min + feels_max) / 2
 
-    # Choose one coordinated outfit based on daily apparent temperature.
+    # Choose a coordinated outfit based on temperature.
     if average <= -5:
-        outer, top, bottom, shoes = "Heavy winter coat", "Thermal base layer and fleece", "Insulated trousers", "Insulated winter boots"
+        outer = "Heavy winter coat"
+        top = "Thermal base layer and fleece"
+        bottom = "Insulated trousers"
+        shoes = "Insulated winter boots"
+
     elif average <= 0:
-        outer, top, bottom, shoes = "Insulated winter coat", "Wool sweater", "Thermal-lined trousers", "Winter boots"
+        outer = "Insulated winter coat"
+        top = "Wool sweater"
+        bottom = "Thermal-lined trousers"
+        shoes = "Winter boots"
+
     elif average <= 5:
-        outer, top, bottom, shoes = "Puffer jacket", "Thick sweater", "Warm trousers", "Ankle boots"
+        outer = "Puffer jacket"
+        top = "Thick sweater"
+        bottom = "Warm trousers"
+        shoes = "Ankle boots"
+
     elif average <= 9:
-        outer, top, bottom, shoes = "Warm jacket", "Knit sweater", "Jeans", "Closed shoes"
+        outer = "Warm jacket"
+        top = "Knit sweater"
+        bottom = "Jeans"
+        shoes = "Closed shoes"
+
     elif average <= 13:
-        outer, top, bottom, shoes = "Medium-weight jacket", "Long-sleeve shirt", "Jeans", "Sneakers"
+        outer = "Medium-weight jacket"
+        top = "Long-sleeve shirt"
+        bottom = "Jeans"
+        shoes = "Sneakers"
+
     elif average <= 17:
-        outer, top, bottom, shoes = "Light jacket", "Light sweater", "Chinos", "Sneakers"
+        outer = "Light jacket"
+        top = "Light sweater"
+        bottom = "Chinos"
+        shoes = "Sneakers"
+
     elif average <= 21:
-        outer, top, bottom, shoes = "Light cardigan", "Cotton T-shirt", "Light trousers", "Sneakers"
+        outer = "Light cardigan"
+        top = "Cotton T-shirt"
+        bottom = "Light trousers"
+        shoes = "Sneakers"
+
     elif average <= 25:
-        outer, top, bottom, shoes = None, "Cotton T-shirt", "Light trousers", "Breathable sneakers"
+        outer = None
+        top = "Cotton T-shirt"
+        bottom = "Light trousers"
+        shoes = "Breathable sneakers"
+
     elif average <= 30:
-        outer, top, bottom, shoes = None, "Linen shirt", "Lightweight trousers", "Breathable shoes"
+        outer = None
+        top = "Linen shirt"
+        bottom = "Lightweight trousers"
+        shoes = "Breathable shoes"
+
     else:
-        outer, top, bottom, shoes = None, "Loose breathable top", "Shorts or loose linen trousers", "Breathable sandals"
+        outer = None
+        top = "Loose breathable top"
+        bottom = "Shorts or loose linen trousers"
+        shoes = "Breathable sandals"
 
     accessories = []
-    if feels_min <= 0:
-        accessories.extend(["Thermal base layer", "Warm gloves", "Scarf", "Warm hat"])
-    elif feels_min <= 5:
-        accessories.extend(["Scarf", "Warm gloves"])
-    elif feels_min <= 12:
-        accessories.append("Extra removable layer for cooler hours")
-    if feels_max - feels_min >= 8:
-        accessories.append("Removable layers for temperature changes")
-    if feels_max >= 28 or ("clear" in condition and feels_max >= 20):
-        accessories.extend(["Sun hat", "Sunglasses"])
 
-    # Adjust outerwear and footwear rather than adding conflicting items.
-    wet = (rain is not None and rain >= 40) or any(
-        word in condition for word in ("rain", "drizzle", "thunderstorm")
+    if feels_min <= 0:
+        accessories.extend([
+            "Thermal base layer",
+            "Warm gloves",
+            "Scarf",
+            "Warm hat"
+        ])
+
+    elif feels_min <= 5:
+        accessories.extend([
+            "Scarf",
+            "Warm gloves"
+        ])
+
+    elif feels_min <= 12:
+        accessories.append(
+            "Extra removable layer for cooler hours"
+        )
+
+    if feels_max - feels_min >= 8:
+        accessories.append(
+            "Removable layers for temperature changes"
+        )
+
+    if feels_max >= 28 or (
+        "clear" in condition and feels_max >= 20
+    ):
+        accessories.extend([
+            "Sun hat",
+            "Sunglasses"
+        ])
+
+    # Adjust clothing for rain, snow and wind.
+    wet = (
+        rain is not None and rain >= 40
+    ) or any(
+        word in condition
+        for word in ("rain", "drizzle", "thunderstorm")
     )
-    snowy = "snow" in condition or "freezing" in condition
+
+    snowy = (
+        "snow" in condition
+        or "freezing" in condition
+    )
+
     if snowy:
         outer = "Insulated waterproof winter coat"
         shoes = "Insulated waterproof boots"
-        accessories.extend(["Warm gloves", "Warm hat"])
+
+        accessories.extend([
+            "Warm gloves",
+            "Warm hat"
+        ])
+
     elif wet:
         if average <= 0:
             outer = "Insulated waterproof winter coat"
             shoes = "Insulated waterproof boots"
+
         elif average <= 13:
             outer = "Warm waterproof jacket"
             shoes = "Waterproof boots"
+
         else:
             outer = "Light waterproof rain jacket"
             shoes = "Water-resistant shoes"
@@ -551,23 +855,40 @@ def recommend_clothing(weather):
     elif wind >= 25:
         if average <= 0:
             outer = "Insulated windproof winter coat"
+
         elif average <= 5:
             outer = "Windproof puffer jacket"
+
         elif average <= 13:
             outer = "Wind-resistant warm jacket"
+
         else:
             outer = "Light windbreaker"
 
     if wind >= 35:
-        accessories.append("Secure hood or hat for strong wind")
+        accessories.append(
+            "Secure hood or hat for strong wind"
+        )
+
     if "thunderstorm" in condition:
-        accessories.append("Avoid outdoor exposure during thunderstorms")
+        accessories.append(
+            "Avoid outdoor exposure during thunderstorms"
+        )
 
-    outfits = [item for item in (outer, top, bottom, shoes) if item]
-    return list(dict.fromkeys(outfits + accessories))
+    outfits = [
+        item for item in (outer, top, bottom, shoes)
+        if item
+    ]
+
+    return list(
+        dict.fromkeys(outfits + accessories)
+    )
 
 
-# Generate outfits for the exact selected location.
+# ==========================================================
+# WEATHER-BASED OUTFIT SERVICE
+# ==========================================================
+
 def get_live_outfits(
     city="",
     latitude=None,
@@ -603,10 +924,23 @@ def get_live_outfits(
         "latitude": weather["latitude"],
         "longitude": weather["longitude"],
         "timezone": weather["timezone"],
+
         "today": forecast[0]["outfits"],
         "tomorrow": forecast[1]["outfits"],
-        "current_temperature": weather["current"]["temperature"],
-        "current_condition": weather["current"]["condition"],
+
+        "current_temperature": (
+            weather["current"]["temperature"]
+        ),
+
+        "current_condition": (
+            weather["current"]["condition"]
+        ),
+
         "forecast": forecast,
-        "source": "Open-Meteo"
+        "source": weather.get("source", "Open-Meteo"),
+
+        "cached": weather.get("cached", False),
+        "stale": weather.get("stale", False),
+        "last_updated": weather.get("last_updated"),
+        "cache_age_seconds": weather.get("cache_age_seconds")
     }
