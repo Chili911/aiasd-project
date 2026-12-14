@@ -66,6 +66,11 @@ class ApiService {
     token = data['token'] as String;
   }
 
+  static Future<void> demoLogin() async {
+    final data = await post('/auth/demo', {});
+    token = data['token'] as String;
+  }
+
   static Future<dynamic> getProfile() {
     return get('/auth/me');
   }

@@ -1,10 +1,14 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'main_shell.dart';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../services/api_service.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/weather_background.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/weather_artwork.dart';
 import 'verification_screen.dart';
+import 'privacy_gate.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -42,9 +46,36 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => VerificationScreen(email: email),
-        ),
+        MaterialPageRoute(builder: (_) => VerificationScreen(email: email)),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          error = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> demoLogin() async {
+    if (loading) return;
+
+    setState(() {
+      loading = true;
+      error = '';
+    });
+
+    try {
+      await ApiService.demoLogin();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const MainShell()),
+        (route) => false,
       );
     } catch (e) {
       if (mounted) {
@@ -77,11 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 constraints: const BoxConstraints(maxWidth: 390),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.cloud_outlined,
-                      size: 58,
-                      color: palette.accent,
-                    ),
+                    Icon(Icons.cloud_outlined, size: 58, color: palette.accent),
                     const SizedBox(height: 8),
 
                     Text(
@@ -175,6 +202,16 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ],
 
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Please read our Privacy Policy before signing in or creating an account.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          TextButton(
+                            onPressed: () => showPrivacyPolicy(context),
+                            child: const Text('Read Privacy Policy'),
+                          ),
                           const SizedBox(height: 20),
 
                           SizedBox(
@@ -209,6 +246,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                       ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: loading ? null : demoLogin,
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: const Text('Demo'),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Explore Weatherly without email verification. '
+                      'Demo sessions are temporary.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12),
                     ),
 
                     const SizedBox(height: 24),

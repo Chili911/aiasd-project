@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -117,6 +118,25 @@ Future<void> showPrivacyPolicy(BuildContext context) async {
       title: const Text('Weatherly Privacy Policy'),
       content: const SingleChildScrollView(child: Text(privacyPolicyText)),
       actions: [
+        TextButton(
+          onPressed: () async {
+            try {
+              final opened = await launchUrl(
+                Uri.parse('https://weatherly-v11.onrender.com/privacy'),
+                mode: LaunchMode.externalApplication,
+              );
+              if (!opened) throw Exception('Unable to open link');
+            } catch (_) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Unable to open the online privacy policy.'),
+                ),
+              );
+            }
+          },
+          child: const Text('View online'),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Close'),

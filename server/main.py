@@ -194,6 +194,17 @@ course_login._deliver = deliver_verification_code
 # Authentication endpoints
 app.include_router(course_login.router)
 
+from server.demo_login import router as demo_router
+app.include_router(demo_router)
+
+from server.demo_login import expire_demo_sessions
+
+@app.middleware("http")
+async def protect_demo_sessions(request, call_next):
+    expire_demo_sessions()
+    return await call_next(request)
+
+
 from server.account_management import router as account_router
 
 app.include_router(account_router)
@@ -201,7 +212,7 @@ app.include_router(account_router)
 
 from server.account_management import router as account_router
 
-app.include_router(account_router)
+
 
 
 

@@ -6,6 +6,10 @@ from server.weather_cache import WeatherCache, RedisUnavailable
 
 
 def reserve_chat_message(user: str, limit: int):
+    if user.startswith("demo-") and user.endswith("@example.invalid"):
+        user = "weatherly-demo-shared@example.invalid"
+        limit = min(limit, 20)
+
     now = datetime.now(timezone.utc)
     tomorrow = (now + timedelta(days=1)).replace(
         hour=0, minute=0, second=0, microsecond=0

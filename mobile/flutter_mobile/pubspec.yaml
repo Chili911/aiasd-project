@@ -2,7 +2,7 @@ name: weatherly
 description: "Weatherly - Weather forecasts and avatar styling."
 publish_to: 'none'
 
-version: 1.0.0+2
+version: 1.1.0+3
 
 environment:
   sdk: ^3.14.0
@@ -16,11 +16,13 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_svg: ^2.5.0
   image: ^4.13.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
