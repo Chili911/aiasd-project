@@ -60,6 +60,15 @@ timestamp and a hashed account identifier.
 
 Reports are retained for up to 30 days.
 
+## Demo Access
+
+Demo access creates a temporary account identifier without
+requiring an email address or verification code.
+
+Demo authentication sessions expire after one hour.
+Hashed IP addresses are used for temporary abuse-prevention
+rate limits. Demo users share a daily AI usage allowance.
+
 ## Data Retention
 
 Authentication information is held in server memory.
