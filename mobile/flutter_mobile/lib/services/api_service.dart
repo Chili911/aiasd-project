@@ -33,7 +33,7 @@ class ApiService {
           headers: headers,
           body: jsonEncode(data),
         )
-        .timeout(const Duration(seconds: 30));
+        .timeout(Duration(seconds: endpoint == '/chat' ? 90 : 30));
 
     return handleResponse(response);
   }

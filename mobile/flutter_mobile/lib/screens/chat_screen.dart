@@ -1,4 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../services/api_service.dart';
 import '../services/location_service.dart';
 import '../theme/theme_controller.dart';
@@ -17,6 +18,101 @@ class _ChatScreenState extends State<ChatScreen> {
   final ScrollController scrollController = ScrollController();
 
   bool loading = false;
+  bool aiConsent = false;
+  bool consentPending = false;
+
+  Future<bool> requestAiConsent() async {
+    if (aiConsent) return true;
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('AI privacy consent'),
+        content: const Text(
+          'Weatherly sends your chat message and selected city '
+          'and country to Groq for AI generation and safety checks. '
+          'Please do not enter passwords, financial information '
+          'or sensitive personal details. AI answers may be inaccurate. '
+          'Do you agree to this processing?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Decline'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Agree'),
+          ),
+        ],
+      ),
+    );
+
+    aiConsent = accepted == true;
+    return aiConsent;
+  }
+
+  Future<void> reportAnswer(Map<String, String> message) async {
+    if (message['reported'] == 'true' || message['reporting'] == 'true') return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Report AI response?'),
+        content: const Text(
+          'This response and your account identifier will be '
+          'submitted to Weatherly for safety review.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Report'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true ||
+        !mounted ||
+        message['reported'] == 'true' ||
+        message['reporting'] == 'true') {
+      return;
+    }
+
+    setState(() => message['reporting'] = 'true');
+
+    try {
+      final result = await ApiService.post('/chat/report', {
+        'answer': message['text'] ?? '',
+        'reason': 'User reported inappropriate AI content',
+      });
+
+      if (result['reported'] != true) {
+        throw Exception('Report was not accepted.');
+      }
+
+      if (!mounted) return;
+      setState(() => message['reported'] = 'true');
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report submitted. Thank you.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report failed. Please try again.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => message.remove('reporting'));
+      }
+    }
+  }
 
   final List<Map<String, String>> messages = [
     {
@@ -47,7 +143,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> sendMessage([String? suggestion]) async {
     final message = (suggestion ?? controller.text).trim();
 
-    if (message.isEmpty || loading) return;
+    if (message.isEmpty || loading || consentPending) return;
 
     if (message.length > 1500) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -55,6 +151,16 @@ class _ChatScreenState extends State<ChatScreen> {
       );
       return;
     }
+
+    consentPending = true;
+    bool accepted;
+    try {
+      accepted = await requestAiConsent();
+    } finally {
+      consentPending = false;
+    }
+
+    if (!accepted || !mounted || loading) return;
 
     setState(() {
       messages.add({'role': 'user', 'text': message});
@@ -68,20 +174,11 @@ class _ChatScreenState extends State<ChatScreen> {
       final city = LocationService.city;
       final country = LocationService.country;
 
-      final prompt = '''
-You are Weatherly, a friendly weather and clothing assistant.
-Give practical, clear and concise advice.
-Do not invent live weather conditions.
-
-Selected location: ${city.isEmpty ? 'Not selected' : '$city, $country'}
-
-User question: $message
-''';
-
-      final response = await ApiService.post(
-        '/chat',
-        {'message': prompt},
-      );
+      final response = await ApiService.post('/chat', {
+        'message': message,
+        'city': city,
+        'country': country,
+      });
 
       final answer = response['answer']?.toString().trim() ?? '';
 
@@ -95,6 +192,8 @@ User question: $message
         messages.add({
           'role': 'assistant',
           'text': answer,
+          'generated': 'true',
+          'blocked': response['blocked'] == true ? 'true' : 'false',
         });
       });
     } catch (error) {
@@ -156,8 +255,8 @@ User question: $message
                 color: isUser
                     ? palette.accent
                     : isError
-                        ? Colors.redAccent.withValues(alpha: 0.12)
-                        : palette.glassColor,
+                    ? Colors.redAccent.withValues(alpha: 0.12)
+                    : palette.glassColor,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(22),
                   topRight: const Radius.circular(22),
@@ -168,15 +267,48 @@ User question: $message
                   color: palette.accent.withValues(alpha: 0.2),
                 ),
               ),
-              child: Text(
-                message['text'] ?? '',
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.5,
-                  color: isUser
-                      ? (palette.isDark ? Colors.black87 : Colors.white)
-                      : palette.text,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (message['generated'] == 'true')
+                    Text(
+                      message['blocked'] == 'true'
+                          ? 'Safety notice'
+                          : 'AI-generated content',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: palette.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  Text(
+                    message['text'] ?? '',
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.5,
+                      color: isUser
+                          ? (palette.isDark ? Colors.black87 : Colors.white)
+                          : palette.text,
+                    ),
+                  ),
+                  if (message['generated'] == 'true')
+                    TextButton.icon(
+                      onPressed:
+                          message['reported'] == 'true' ||
+                              message['reporting'] == 'true'
+                          ? null
+                          : () => reportAnswer(message),
+                      icon: const Icon(Icons.flag_outlined, size: 16),
+                      label: Text(
+                        message['reported'] == 'true'
+                            ? 'Reported'
+                            : message['reporting'] == 'true'
+                            ? 'Reporting...'
+                            : 'Report response',
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -220,15 +352,17 @@ User question: $message
                         ),
                         IconButton(
                           tooltip: 'Clear conversation',
-                          onPressed: loading ? null : () {
-                            setState(() {
-                              messages.clear();
-                              messages.add({
-                                'role': 'assistant',
-                                'text': 'Hi! How can I help you today?',
-                              });
-                            });
-                          },
+                          onPressed: loading
+                              ? null
+                              : () {
+                                  setState(() {
+                                    messages.clear();
+                                    messages.add({
+                                      'role': 'assistant',
+                                      'text': 'Hi! How can I help you today?',
+                                    });
+                                  });
+                                },
                           icon: Icon(
                             Icons.delete_outline,
                             color: palette.accent,
@@ -260,7 +394,9 @@ User question: $message
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: palette.accent.withValues(alpha: 0.35),
+                                      color: palette.accent.withValues(
+                                        alpha: 0.35,
+                                      ),
                                       blurRadius: 30,
                                       spreadRadius: 3,
                                     ),
@@ -288,7 +424,7 @@ User question: $message
                               const SizedBox(height: 6),
 
                               Text(
-                                'Weather, outfits and everyday advice',
+                                'Weather, outfits and weather-related styling advice',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: palette.text.withValues(alpha: 0.65),
@@ -299,7 +435,8 @@ User question: $message
                               const SizedBox(height: 12),
 
                               ValueListenableBuilder<Map<String, dynamic>?>(
-                                valueListenable: LocationService.selectedLocation,
+                                valueListenable:
+                                    LocationService.selectedLocation,
                                 builder: (context, location, child) {
                                   return Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -447,9 +584,7 @@ User question: $message
                             radius: 23,
                             backgroundColor: palette.accent,
                             child: IconButton(
-                              onPressed: loading
-                                  ? null
-                                  : () => sendMessage(),
+                              onPressed: loading ? null : () => sendMessage(),
                               icon: Icon(
                                 Icons.send_rounded,
                                 color: palette.isDark

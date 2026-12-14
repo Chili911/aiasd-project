@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'screens/login_screen.dart';
+
+import 'screens/privacy_gate.dart';
 import 'services/location_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
@@ -25,7 +26,7 @@ class WeatherlyApp extends StatelessWidget {
           title: 'Weatherly',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.buildTheme(selectedTheme),
-          home: const LoginScreen(),
+          home: const PrivacyGate(),
         );
       },
     );

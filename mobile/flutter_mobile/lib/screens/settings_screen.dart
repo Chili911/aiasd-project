@@ -1,10 +1,17 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/location_service.dart';
+import '../services/wardrobe_service.dart';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/weather_background.dart';
 import '../widgets/glass_card.dart';
 import 'login_screen.dart';
+import 'privacy_gate.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -48,9 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Log out?'),
-        content: const Text(
-          'Are you sure you want to log out of Weatherly?',
-        ),
+        content: const Text('Are you sure you want to log out of Weatherly?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -70,37 +75,89 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (_) => const LoginScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
       (route) => false,
     );
   }
 
-  void showPrivacy() {
-    showDialog(
+  bool deletingAccount = false;
+
+  Future<void> deleteAccount() async {
+    if (deletingAccount) return;
+
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Privacy'),
-        content: const SingleChildScrollView(
-          child: Text(
-            'Weatherly uses your email for verification and '
-            'authentication.\n\n'
-            'Your selected location is used to retrieve weather '
-            'forecasts from Open-Meteo.\n\n'
-            'Chat messages and selected city information are sent '
-            'to the AI service when you use the chatbot.\n\n'
-            'Your selected theme is stored locally on your device.',
-          ),
+        title: const Text('Delete account?'),
+        content: const Text(
+          'This will delete your Weatherly account data, '
+          'saved outfits, avatar and stored chatbot reports. '
+          'You will be signed out. This cannot be undone.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Delete account',
+              style: TextStyle(color: Colors.redAccent),
+            ),
           ),
         ],
       ),
     );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => deletingAccount = true);
+
+    try {
+      final key = await WardrobeService.accountKey();
+      final prefs = await SharedPreferences.getInstance();
+
+      final result = await ApiService.post('/account/delete', {});
+
+      if (result['deleted'] != true) {
+        throw Exception('Account deletion failed.');
+      }
+
+      await prefs.remove('${key}_avatar');
+      await prefs.remove('${key}_outfits');
+      await LocationService.clearLocation();
+
+      WardrobeService.revision.value++;
+      ApiService.logout();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not complete account deletion. '
+            'Please contact Weatherly support if needed.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => deletingAccount = false);
+      }
+    }
+  }
+
+  void showPrivacy() {
+    showPrivacyPolicy(context);
   }
 
   Widget sectionTitle(String title) {
@@ -172,9 +229,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   right: 10,
                   top: 10,
                   child: Icon(
-                    selected
-                        ? Icons.check_circle
-                        : Icons.circle,
+                    selected ? Icons.check_circle : Icons.circle,
                     color: palette.accent,
                     size: 22,
                   ),
@@ -188,9 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: TextStyle(
               color: current.text,
               fontSize: 12,
-              fontWeight: selected
-                  ? FontWeight.bold
-                  : FontWeight.normal,
+              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         ],
@@ -206,16 +259,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool danger = false,
   }) {
     final palette = ThemeController.of(context);
-    final color = danger
-        ? Colors.redAccent
-        : palette.accent;
+    final color = danger ? Colors.redAccent : palette.accent;
 
     return ListTile(
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 4,
-        vertical: 4,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       leading: Icon(icon, color: color),
       title: Text(
         title,
@@ -231,10 +279,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           fontSize: 12,
         ),
       ),
-      trailing: Icon(
-        Icons.chevron_right,
-        color: color,
-      ),
+      trailing: Icon(Icons.chevron_right, color: color),
     );
   }
 
@@ -274,8 +319,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         CircleAvatar(
                           radius: 43,
-                          backgroundColor:
-                              palette.accent.withValues(alpha: 0.2),
+                          backgroundColor: palette.accent.withValues(
+                            alpha: 0.2,
+                          ),
                           child: Icon(
                             Icons.person,
                             size: 48,
@@ -319,10 +365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Text(
                           'Choose your theme',
-                          style: TextStyle(
-                            color: palette.text,
-                            fontSize: 16,
-                          ),
+                          style: TextStyle(color: palette.text, fontSize: 16),
                         ),
                         const SizedBox(height: 16),
                         GridView.count(
@@ -340,26 +383,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
 
-                  sectionTitle('My wardrobe'),
-
-                  GlassCard(
-                    child: settingRow(
-                      icon: Icons.favorite_border,
-                      title: 'Saved outfits',
-                      subtitle: 'Your favorite clothing combinations',
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Saved outfits will be available after '
-                              'the wardrobe update.',
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
                   sectionTitle('Account'),
 
                   GlassCard(
@@ -370,6 +393,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: 'Privacy',
                           subtitle: 'How Weatherly uses your data',
                           onTap: showPrivacy,
+                        ),
+                        const Divider(),
+                        settingRow(
+                          icon: Icons.delete_forever_outlined,
+                          title: 'Delete account',
+                          subtitle: 'Permanently remove account data',
+                          onTap: deleteAccount,
+                          danger: true,
                         ),
                         const Divider(),
                         settingRow(

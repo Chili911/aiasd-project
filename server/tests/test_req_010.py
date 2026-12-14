@@ -1,9 +1,43 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from server import course_login
 from server.main import app
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def mock_chat_services(monkeypatch):
+    from server import main
+
+    usage = {}
+
+    def mock_reserve(user, limit):
+        from fastapi import HTTPException
+
+        if usage.get(user, 0) >= limit:
+            raise HTTPException(status_code=429)
+
+        usage[user] = usage.get(user, 0) + 1
+
+    monkeypatch.setattr(
+        main, "reserve_chat_message", mock_reserve
+    )
+
+    monkeypatch.setattr(
+        main, "moderate_content", lambda text, stage: True
+    )
+
+    monkeypatch.setattr(
+        main, "save_chat_report",
+        lambda user, answer, reason: "test-report-id"
+    )
+
+    yield
+
+
+
 
 
 def test_TC_010_02_chatbot_and_report(monkeypatch):
