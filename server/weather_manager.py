@@ -1,20 +1,18 @@
 import logging
-import time
 import threading
-
+import time
 from collections import OrderedDict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
 from server.weather_cache import (
-    WeatherCache,
-    RedisUnavailable,
     CACHE_FRESH_SECONDS,
     CACHE_RETENTION_SECONDS,
+    RedisUnavailable,
+    WeatherCache,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -25,9 +23,7 @@ STALE_MAX_SECONDS = 21600
 LOCAL_CACHE = OrderedDict()
 LOCAL_CACHE_LOCK = threading.Lock()
 
-LOCAL_LOCKS = [
-    threading.Lock() for _ in range(64)
-]
+LOCAL_LOCKS = [threading.Lock() for _ in range(64)]
 
 LOCAL_RATE = {}
 LOCAL_CIRCUITS = {}
@@ -38,19 +34,14 @@ REDIS_UNAVAILABLE_UNTIL = 0.0
 
 
 class ProviderError(HTTPException):
-
     def __init__(self, status_code=503, retry_after=0):
         self.provider_status = status_code
         self.retry_after = retry_after
 
-        super().__init__(
-            status_code=503,
-            detail="Weather provider unavailable."
-        )
+        super().__init__(status_code=503, detail="Weather provider unavailable.")
 
 
 class WeatherManager:
-
     def __init__(self):
         self.cache = WeatherCache()
 
@@ -64,12 +55,8 @@ class WeatherManager:
             return method(*args)
 
         except RedisUnavailable:
-            REDIS_UNAVAILABLE_UNTIL = (
-                time.monotonic() + REDIS_RETRY_SECONDS
-            )
-            logger.warning(
-                "Redis unavailable. Using local fallback."
-            )
+            REDIS_UNAVAILABLE_UNTIL = time.monotonic() + REDIS_RETRY_SECONDS
+            logger.warning("Redis unavailable. Using local fallback.")
             return None
 
     @staticmethod
@@ -98,9 +85,7 @@ class WeatherManager:
         try:
             data = entry["data"]
 
-            local_date = datetime.now(
-                ZoneInfo(data["timezone"])
-            ).date().isoformat()
+            local_date = datetime.now(ZoneInfo(data["timezone"])).date().isoformat()
 
             return data["today"]["date"] == local_date
 
@@ -113,16 +98,14 @@ class WeatherManager:
         return (
             self.valid_entry(entry)
             and self.same_forecast_date(entry)
-            and time.time() - entry["fetched_at"]
-            < CACHE_FRESH_SECONDS
+            and time.time() - entry["fetched_at"] < CACHE_FRESH_SECONDS
         )
 
     def can_serve_stale(self, entry):
         return (
             self.valid_entry(entry)
             and self.same_forecast_date(entry)
-            and time.time() - entry["fetched_at"]
-            < STALE_MAX_SECONDS
+            and time.time() - entry["fetched_at"] < STALE_MAX_SECONDS
         )
 
     @staticmethod
@@ -133,13 +116,8 @@ class WeatherManager:
             **entry["data"],
             "cached": cached,
             "stale": stale,
-            "last_updated": datetime.fromtimestamp(
-                fetched_at,
-                tz=timezone.utc
-            ).isoformat(),
-            "cache_age_seconds": max(
-                0, int(time.time() - fetched_at)
-            ),
+            "last_updated": datetime.fromtimestamp(fetched_at, tz=UTC).isoformat(),
+            "cache_age_seconds": max(0, int(time.time() - fetched_at)),
         }
 
     # SHARED AND LOCAL CACHE
@@ -159,20 +137,13 @@ class WeatherManager:
         with LOCAL_CACHE_LOCK:
             local = LOCAL_CACHE.get(key)
 
-            candidates = [
-                entry
-                for entry in (remote, local)
-                if self.valid_entry(entry)
-            ]
+            candidates = [entry for entry in (remote, local) if self.valid_entry(entry)]
 
             if not candidates:
                 LOCAL_CACHE.pop(key, None)
                 return None
 
-            newest = max(
-                candidates,
-                key=lambda entry: entry["fetched_at"]
-            )
+            newest = max(candidates, key=lambda entry: entry["fetched_at"])
 
             LOCAL_CACHE[key] = newest
             LOCAL_CACHE.move_to_end(key)
@@ -217,9 +188,7 @@ class WeatherManager:
             if key not in LOCAL_RATE and len(LOCAL_RATE) >= 4096:
                 return False
 
-            count, expires = LOCAL_RATE.get(
-                key, (0, now + seconds)
-            )
+            count, expires = LOCAL_RATE.get(key, (0, now + seconds))
 
             if now >= expires:
                 count = 0
@@ -238,21 +207,20 @@ class WeatherManager:
 
     def circuit_is_open(self, provider):
         with STATE_LOCK:
-            if LOCAL_CIRCUITS.get(
-                provider, 0
-            ) > time.monotonic():
+            if LOCAL_CIRCUITS.get(provider, 0) > time.monotonic():
                 return True
 
-        return self._redis(
-            self.cache.circuit_is_open,
-            provider,
-        ) is True
+        return (
+            self._redis(
+                self.cache.circuit_is_open,
+                provider,
+            )
+            is True
+        )
 
     def open_circuit(self, provider, seconds):
         with STATE_LOCK:
-            LOCAL_CIRCUITS[provider] = (
-                time.monotonic() + seconds
-            )
+            LOCAL_CIRCUITS[provider] = time.monotonic() + seconds
 
         self._redis(
             self.cache.open_circuit,
@@ -280,22 +248,19 @@ class WeatherManager:
         }
 
         for limit, seconds in limits[provider]:
-            if not self.allow_request(
-                provider, limit, seconds
-            ):
-                logger.warning(
-                    "Weather rate limit reached: %s",
-                    provider
-                )
+            if not self.allow_request(provider, limit, seconds):
+                logger.warning("Weather rate limit reached: %s", provider)
                 raise ProviderError()
 
         try:
             data = fetch(location)
 
-            if not self.valid_entry({
-                "data": data,
-                "fetched_at": time.time(),
-            }):
+            if not self.valid_entry(
+                {
+                    "data": data,
+                    "fetched_at": time.time(),
+                }
+            ):
                 raise ProviderError()
 
             return data
@@ -304,15 +269,9 @@ class WeatherManager:
             if error.status_code < 500:
                 raise
 
-            status = getattr(
-                error,
-                "provider_status",
-                error.status_code
-            )
+            status = getattr(error, "provider_status", error.status_code)
 
-            retry_after = getattr(
-                error, "retry_after", 0
-            )
+            retry_after = getattr(error, "retry_after", 0)
 
             cooldown = 900 if status == 429 else 60
 
@@ -324,19 +283,11 @@ class WeatherManager:
                 max(cooldown, retry_after),
             )
 
-            logger.warning(
-                "Weather provider failed: %s",
-                provider
-            )
+            logger.warning("Weather provider failed: %s", provider)
 
             raise
 
-    def fetch_with_failover(
-        self,
-        location,
-        primary,
-        backup=None
-    ):
+    def fetch_with_failover(self, location, primary, backup=None):
         try:
             return self.request_provider(
                 "open-meteo",
@@ -373,20 +324,12 @@ class WeatherManager:
 
         raise HTTPException(
             status_code=503,
-            detail=(
-                "Weather temporarily unavailable. "
-                "Please try again shortly."
-            ),
+            detail=("Weather temporarily unavailable. Please try again shortly."),
         )
 
     # MAIN WEATHER MANAGER
 
-    def get_weather(
-        self,
-        location,
-        fetch_weather,
-        backup_weather=None
-    ):
+    def get_weather(self, location, fetch_weather, backup_weather=None):
         key = self.cache.make_key(
             location["latitude"],
             location["longitude"],
@@ -403,16 +346,10 @@ class WeatherManager:
                 stale=False,
             )
 
-        local_lock = LOCAL_LOCKS[
-            hash(key) % len(LOCAL_LOCKS)
-        ]
+        local_lock = LOCAL_LOCKS[hash(key) % len(LOCAL_LOCKS)]
 
-        if not local_lock.acquire(
-            timeout=LOCK_WAIT_SECONDS
-        ):
-            return self.stale_or_error(
-                self.get_entry(key)
-            )
+        if not local_lock.acquire(timeout=LOCK_WAIT_SECONDS):
+            return self.stale_or_error(self.get_entry(key))
 
         distributed_token = None
 
@@ -432,15 +369,10 @@ class WeatherManager:
                 if time.monotonic() < REDIS_UNAVAILABLE_UNTIL:
                     raise RedisUnavailable("Redis cooldown")
 
-                distributed_token = (
-                    self.cache.acquire_lock(key)
-                )
+                distributed_token = self.cache.acquire_lock(key)
 
                 if distributed_token is None:
-                    deadline = (
-                        time.monotonic()
-                        + LOCK_WAIT_SECONDS
-                    )
+                    deadline = time.monotonic() + LOCK_WAIT_SECONDS
 
                     while time.monotonic() < deadline:
                         time.sleep(0.5)
@@ -457,9 +389,7 @@ class WeatherManager:
                     return self.stale_or_error(entry)
 
             except RedisUnavailable:
-                logger.warning(
-                    "Using local weather lock"
-                )
+                logger.warning("Using local weather lock")
 
             # Double-check after distributed lock.
             entry = self.get_entry(key)

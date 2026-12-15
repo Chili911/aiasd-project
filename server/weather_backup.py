@@ -5,10 +5,7 @@ import requests
 
 from server.weather_manager import ProviderError
 
-
-WEATHERAPI_URL = (
-    "https://api.weatherapi.com/v1/forecast.json"
-)
+WEATHERAPI_URL = "https://api.weatherapi.com/v1/forecast.json"
 
 WEATHERAPI_TIMEOUT = 10
 
@@ -37,10 +34,7 @@ def fetch_weather_api(location):
             WEATHERAPI_URL,
             params={
                 "key": api_key,
-                "q": (
-                    f"{location['latitude']},"
-                    f"{location['longitude']}"
-                ),
+                "q": (f"{location['latitude']},{location['longitude']}"),
                 "days": 3,
                 "aqi": "no",
                 "alerts": "no",
@@ -50,17 +44,11 @@ def fetch_weather_api(location):
         )
 
         if response.status_code != 200:
-            retry_after = response.headers.get(
-                "Retry-After", "0"
-            )
+            retry_after = response.headers.get("Retry-After", "0")
 
             raise ProviderError(
                 status_code=response.status_code,
-                retry_after=(
-                    int(retry_after)
-                    if retry_after.isdigit()
-                    else 0
-                ),
+                retry_after=(int(retry_after) if retry_after.isdigit() else 0),
             )
 
         data = response.json()
@@ -76,9 +64,7 @@ def fetch_weather_api(location):
         forecast = []
         hourly_forecast = []
 
-        local_now = datetime.fromisoformat(
-            provider_location["localtime"]
-        )
+        local_now = datetime.fromisoformat(provider_location["localtime"])
 
         hourly_limit = local_now + timedelta(hours=24)
 
@@ -90,77 +76,53 @@ def fetch_weather_api(location):
             hours = day.get("hour", [])
 
             feels_like = [
-                hour["feelslike_c"]
-                for hour in hours
-                if hour.get("feelslike_c") is not None
+                hour["feelslike_c"] for hour in hours if hour.get("feelslike_c") is not None
             ]
 
             rain = daily.get("daily_chance_of_rain")
 
-            forecast.append({
-                "date": date,
-                "temperature": daily["maxtemp_c"],
-                "min_temperature": daily["mintemp_c"],
-                "max_temperature": daily["maxtemp_c"],
-                "condition": daily["condition"]["text"],
-                "precipitation": (
-                    f"{rain}%" if rain is not None
-                    else None
-                ),
-                "rain_probability": rain,
-                "feels_like_min": (
-                    min(feels_like)
-                    if feels_like else None
-                ),
-                "feels_like_max": (
-                    max(feels_like)
-                    if feels_like else None
-                ),
-                "wind_speed": daily["maxwind_kph"],
-                "sunrise": parse_sun_time(
-                    date, astro.get("sunrise")
-                ),
-                "sunset": parse_sun_time(
-                    date, astro.get("sunset")
-                ),
-            })
+            forecast.append(
+                {
+                    "date": date,
+                    "temperature": daily["maxtemp_c"],
+                    "min_temperature": daily["mintemp_c"],
+                    "max_temperature": daily["maxtemp_c"],
+                    "condition": daily["condition"]["text"],
+                    "precipitation": (f"{rain}%" if rain is not None else None),
+                    "rain_probability": rain,
+                    "feels_like_min": (min(feels_like) if feels_like else None),
+                    "feels_like_max": (max(feels_like) if feels_like else None),
+                    "wind_speed": daily["maxwind_kph"],
+                    "sunrise": parse_sun_time(date, astro.get("sunrise")),
+                    "sunset": parse_sun_time(date, astro.get("sunset")),
+                }
+            )
 
             for hour in hours:
-                hour_time = datetime.fromisoformat(
-                    hour["time"]
-                )
+                hour_time = datetime.fromisoformat(hour["time"])
 
-                if not (
-                    local_now <= hour_time < hourly_limit
-                ):
+                if not (local_now <= hour_time < hourly_limit):
                     continue
 
-                hourly_forecast.append({
-                    "time": hour_time.isoformat(
-                        timespec="minutes"
-                    ),
-                    "temperature": hour["temp_c"],
-                    "condition": hour["condition"]["text"],
-                    "rain_probability": hour.get(
-                        "chance_of_rain"
-                    ),
-                    "is_day": hour["is_day"],
-                })
+                hourly_forecast.append(
+                    {
+                        "time": hour_time.isoformat(timespec="minutes"),
+                        "temperature": hour["temp_c"],
+                        "condition": hour["condition"]["text"],
+                        "rain_probability": hour.get("chance_of_rain"),
+                        "is_day": hour["is_day"],
+                    }
+                )
 
         if len(forecast) < 2:
             raise ValueError("Incomplete forecast")
 
         return {
-            "city": (
-    location.get("name")
-    or location.get("city")
-    or provider_location["name"]
-),
+            "city": (location.get("name") or location.get("city") or provider_location["name"]),
             "country": location.get("country"),
             "latitude": location["latitude"],
             "longitude": location["longitude"],
             "timezone": provider_location["tz_id"],
-
             "current": {
                 "temperature": current["temp_c"],
                 "feels_like": current["feelslike_c"],
@@ -168,11 +130,8 @@ def fetch_weather_api(location):
                 "wind_speed": current["wind_kph"],
                 "condition": current["condition"]["text"],
                 "is_day": current["is_day"],
-                "time": current["last_updated"].replace(
-                    " ", "T"
-                ),
+                "time": current["last_updated"].replace(" ", "T"),
             },
-
             "today": forecast[0],
             "tomorrow": forecast[1],
             "forecast": forecast,

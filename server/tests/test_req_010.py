@@ -21,23 +21,13 @@ def mock_chat_services(monkeypatch):
 
         usage[user] = usage.get(user, 0) + 1
 
-    monkeypatch.setattr(
-        main, "reserve_chat_message", mock_reserve
-    )
+    monkeypatch.setattr(main, "reserve_chat_message", mock_reserve)
 
-    monkeypatch.setattr(
-        main, "moderate_content", lambda text, stage: True
-    )
+    monkeypatch.setattr(main, "moderate_content", lambda text, stage: True)
 
-    monkeypatch.setattr(
-        main, "save_chat_report",
-        lambda user, answer, reason: "test-report-id"
-    )
+    monkeypatch.setattr(main, "save_chat_report", lambda user, answer, reason: "test-report-id")
 
     yield
-
-
-
 
 
 def test_TC_010_02_chatbot_and_report(monkeypatch):

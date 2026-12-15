@@ -3,21 +3,15 @@ import hashlib
 from fastapi import HTTPException, Request
 
 from server.weather_manager import (
-    WeatherManager,
     ProviderError,
+    WeatherManager,
 )
 
 
 def protect_weather_endpoint(request: Request):
-    client_ip = (
-        request.client.host
-        if request.client
-        else "unknown"
-    )
+    client_ip = request.client.host if request.client else "unknown"
 
-    client_id = hashlib.sha256(
-        client_ip.encode("utf-8")
-    ).hexdigest()
+    client_id = hashlib.sha256(client_ip.encode("utf-8")).hexdigest()
 
     manager = WeatherManager()
 

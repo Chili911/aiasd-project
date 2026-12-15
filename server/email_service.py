@@ -1,7 +1,8 @@
-import os
 import json
-import urllib.request
+import os
 import urllib.error
+import urllib.request
+
 from fastapi import HTTPException
 
 
@@ -12,27 +13,21 @@ def send_verification_email(email: str, code: str) -> None:
     private_key = os.getenv("EMAILJS_PRIVATE_KEY")
 
     if not all([service_id, template_id, public_key, private_key]):
-        raise HTTPException(
-            status_code=503,
-            detail="EmailJS configuration is missing."
-        )
+        raise HTTPException(status_code=503, detail="EmailJS configuration is missing.")
 
     payload = {
         "service_id": service_id,
         "template_id": template_id,
         "user_id": public_key,
         "accessToken": private_key,
-        "template_params": {
-            "email": email,
-            "passcode": code
-        }
+        "template_params": {"email": email, "passcode": code},
     }
 
     request = urllib.request.Request(
         "https://api.emailjs.com/api/v1.0/email/send",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
-        method="POST"
+        method="POST",
     )
 
     try:
@@ -41,11 +36,7 @@ def send_verification_email(email: str, code: str) -> None:
     except urllib.error.HTTPError as error:
         print(f"EmailJS HTTP error: {error.code}")
         raise HTTPException(
-            status_code=503,
-            detail="EmailJS could not send the verification email."
+            status_code=503, detail="EmailJS could not send the verification email."
         ) from error
     except (OSError, urllib.error.URLError) as error:
-        raise HTTPException(
-            status_code=503,
-            detail="Could not connect to EmailJS."
-        ) from error
+        raise HTTPException(status_code=503, detail="Could not connect to EmailJS.") from error

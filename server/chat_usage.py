@@ -1,8 +1,9 @@
-﻿import hashlib
-from datetime import datetime, timezone, timedelta
+import hashlib
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
-from server.weather_cache import WeatherCache, RedisUnavailable
+
+from server.weather_cache import RedisUnavailable, WeatherCache
 
 
 def reserve_chat_message(user: str, limit: int):
@@ -10,16 +11,12 @@ def reserve_chat_message(user: str, limit: int):
         user = "weatherly-demo-shared@example.invalid"
         limit = min(limit, 20)
 
-    now = datetime.now(timezone.utc)
-    tomorrow = (now + timedelta(days=1)).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
+    now = datetime.now(UTC)
+    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
 
     ttl = max(1, int((tomorrow - now).total_seconds()) + 1)
 
-    user_id = hashlib.sha256(
-        user.strip().lower().encode("utf-8")
-    ).hexdigest()
+    user_id = hashlib.sha256(user.strip().lower().encode("utf-8")).hexdigest()
 
     key = f"weatherly:chat:usage:{user_id}:{now.date()}"
 
@@ -36,14 +33,11 @@ def reserve_chat_message(user: str, limit: int):
     """
 
     try:
-        result = WeatherCache()._command(
-            "EVAL", script, 1, key, limit, ttl
-        )
+        result = WeatherCache()._command("EVAL", script, 1, key, limit, ttl)
 
         if result == 0:
             raise HTTPException(
-                status_code=429,
-                detail=f"You have reached your daily limit of {limit} messages."
+                status_code=429, detail=f"You have reached your daily limit of {limit} messages."
             )
 
         if result != 1:
@@ -51,6 +45,5 @@ def reserve_chat_message(user: str, limit: int):
 
     except RedisUnavailable:
         raise HTTPException(
-            status_code=503,
-            detail="Chat usage service unavailable. Please try again later."
+            status_code=503, detail="Chat usage service unavailable. Please try again later."
         ) from None

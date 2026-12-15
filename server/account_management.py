@@ -2,8 +2,9 @@ import hashlib
 import json
 
 from fastapi import APIRouter, Depends, HTTPException
+
 from server import course_login
-from server.weather_cache import WeatherCache, RedisUnavailable
+from server.weather_cache import RedisUnavailable, WeatherCache
 
 router = APIRouter(tags=["account"])
 
@@ -21,9 +22,7 @@ def delete_account(
 
         while True:
             result = cache._command(
-                "SCAN", cursor,
-                "MATCH", "weatherly:chat:report:*",
-                "COUNT", 100
+                "SCAN", cursor, "MATCH", "weatherly:chat:report:*", "COUNT", 100
             )
 
             cursor, keys = result
@@ -45,8 +44,7 @@ def delete_account(
 
     except (RedisUnavailable, ValueError, TypeError):
         raise HTTPException(
-            status_code=503,
-            detail="Account deletion unavailable. Please try again."
+            status_code=503, detail="Account deletion unavailable. Please try again."
         ) from None
 
     course_login._pending.pop(email, None)

@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import Mock
 
 import pytest
@@ -7,7 +7,6 @@ from fastapi import HTTPException
 
 import server.weather_manager as wm
 from server.weather_cache import RedisUnavailable
-
 
 LOCATION = {
     "city": "Istanbul",
@@ -17,7 +16,7 @@ LOCATION = {
 
 
 def sample_weather(source="Open-Meteo"):
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now(UTC).date().isoformat()
 
     return {
         "timezone": "UTC",
@@ -35,9 +34,7 @@ def manager(monkeypatch):
     wm.LOCAL_RATE.clear()
     wm.LOCAL_CIRCUITS.clear()
 
-    monkeypatch.setattr(
-        wm, "REDIS_UNAVAILABLE_UNTIL", 0.0
-    )
+    monkeypatch.setattr(wm, "REDIS_UNAVAILABLE_UNTIL", 0.0)
 
     manager = wm.WeatherManager()
 
@@ -90,17 +87,11 @@ def test_expired_cache_refresh(manager):
 
 
 def test_automatic_failover(manager):
-    primary = Mock(
-        side_effect=wm.ProviderError(status_code=429)
-    )
+    primary = Mock(side_effect=wm.ProviderError(status_code=429))
 
-    backup = Mock(
-        return_value=sample_weather("WeatherAPI")
-    )
+    backup = Mock(return_value=sample_weather("WeatherAPI"))
 
-    result = manager.get_weather(
-        LOCATION, primary, backup
-    )
+    result = manager.get_weather(LOCATION, primary, backup)
 
     assert result["source"] == "WeatherAPI"
     primary.assert_called_once()
@@ -115,9 +106,7 @@ def test_stale_weather(manager):
 
     provider = Mock(side_effect=wm.ProviderError())
 
-    result = manager.get_weather(
-        LOCATION, provider, provider
-    )
+    result = manager.get_weather(LOCATION, provider, provider)
 
     assert result["cached"] is True
     assert result["stale"] is True
@@ -127,17 +116,13 @@ def test_no_weather_available(manager):
     provider = Mock(side_effect=wm.ProviderError())
 
     with pytest.raises(HTTPException) as error:
-        manager.get_weather(
-            LOCATION, provider, provider
-        )
+        manager.get_weather(LOCATION, provider, provider)
 
     assert error.value.status_code == 503
 
 
 def test_redis_outage(manager):
-    manager.cache.get.side_effect = RedisUnavailable(
-        "Test outage"
-    )
+    manager.cache.get.side_effect = RedisUnavailable("Test outage")
 
     provider = Mock(return_value=sample_weather())
 
@@ -171,9 +156,7 @@ def test_distributed_lock_released(manager):
 
     manager.cache.acquire_lock.assert_called_once()
 
-    manager.cache.release_lock.assert_called_once_with(
-        "test-weather", "test-token"
-    )
+    manager.cache.release_lock.assert_called_once_with("test-weather", "test-token")
 
 
 def test_circuit_breaker(manager):
@@ -183,13 +166,9 @@ def test_circuit_breaker(manager):
 
     primary = Mock(return_value=sample_weather())
 
-    backup = Mock(
-        return_value=sample_weather("WeatherAPI")
-    )
+    backup = Mock(return_value=sample_weather("WeatherAPI"))
 
-    result = manager.get_weather(
-        LOCATION, primary, backup
-    )
+    result = manager.get_weather(LOCATION, primary, backup)
 
     assert result["source"] == "WeatherAPI"
     primary.assert_not_called()

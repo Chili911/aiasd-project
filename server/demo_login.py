@@ -6,7 +6,7 @@ from threading import Lock
 from fastapi import APIRouter, HTTPException, Request
 
 from server import course_login
-from server.weather_cache import WeatherCache, RedisUnavailable
+from server.weather_cache import RedisUnavailable, WeatherCache
 
 router = APIRouter(tags=["demo"])
 
@@ -24,21 +24,14 @@ def demo_login(request: Request):
 
         if not cache.allow_request(f"demo:{client_id}", 5, 3600):
             raise HTTPException(
-                status_code=429,
-                detail="Demo limit reached. Please try again later."
+                status_code=429, detail="Demo limit reached. Please try again later."
             )
 
         if not cache.allow_request("demo:global", 100, 86400):
-            raise HTTPException(
-                status_code=429,
-                detail="Demo temporarily unavailable."
-            )
+            raise HTTPException(status_code=429, detail="Demo temporarily unavailable.")
 
     except RedisUnavailable:
-        raise HTTPException(
-            status_code=503,
-            detail="Demo temporarily unavailable."
-        ) from None
+        raise HTTPException(status_code=503, detail="Demo temporarily unavailable.") from None
 
     now = time.time()
 

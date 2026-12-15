@@ -53,8 +53,6 @@ def test_TC_003_01_cooler_rainy_weather_recommendations(monkeypatch):
     assert "Waterproof boots" in data["tomorrow"]
 
 
-   
-
 def test_TC_003_02_missing_weather_data_shows_error(monkeypatch):
     def fake_missing_weather(city="", latitude=None, longitude=None, country=""):
         raise HTTPException(
@@ -67,6 +65,4 @@ def test_TC_003_02_missing_weather_data_shows_error(monkeypatch):
     response = client.get("/api/outfits?city=Paris")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == (
-        "Outfit recommendations unavailable for this location"
-    )
+    assert response.json()["detail"] == ("Outfit recommendations unavailable for this location")

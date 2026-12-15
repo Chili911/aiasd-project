@@ -1,10 +1,9 @@
 import json
-import os
 import logging
+import os
 import uuid
 
 import requests
-
 
 logger = logging.getLogger(__name__)
 
@@ -19,15 +18,10 @@ class RedisUnavailable(Exception):
 
 
 class WeatherCache:
-
     def __init__(self):
-        self.url = os.getenv(
-            "UPSTASH_REDIS_REST_URL", ""
-        ).rstrip("/")
+        self.url = os.getenv("UPSTASH_REDIS_REST_URL", "").rstrip("/")
 
-        self.token = os.getenv(
-            "UPSTASH_REDIS_REST_TOKEN", ""
-        )
+        self.token = os.getenv("UPSTASH_REDIS_REST_TOKEN", "")
 
     @property
     def enabled(self):
@@ -40,9 +34,7 @@ class WeatherCache:
         try:
             response = requests.post(
                 self.url,
-                headers={
-                    "Authorization": f"Bearer {self.token}"
-                },
+                headers={"Authorization": f"Bearer {self.token}"},
                 json=list(args),
                 timeout=REDIS_TIMEOUT,
             )
@@ -57,17 +49,11 @@ class WeatherCache:
 
         except (requests.RequestException, ValueError):
             logger.warning("Redis unavailable")
-            raise RedisUnavailable(
-                "Redis connection failed"
-            ) from None
+            raise RedisUnavailable("Redis connection failed") from None
 
     @staticmethod
     def make_key(latitude, longitude):
-        return (
-            f"weatherly:weather:v1:"
-            f"{float(latitude):.4f}:"
-            f"{float(longitude):.4f}"
-        )
+        return f"weatherly:weather:v1:{float(latitude):.4f}:{float(longitude):.4f}"
 
     def get(self, key):
         result = self._command("GET", key)
@@ -81,13 +67,16 @@ class WeatherCache:
             return None
 
     def set(self, key, data):
-        return self._command(
-            "SET",
-            key,
-            json.dumps(data),
-            "EX",
-            CACHE_RETENTION_SECONDS,
-        ) == "OK"
+        return (
+            self._command(
+                "SET",
+                key,
+                json.dumps(data),
+                "EX",
+                CACHE_RETENTION_SECONDS,
+            )
+            == "OK"
+        )
 
     def delete(self, key):
         return self._command("DEL", key)
@@ -147,22 +136,28 @@ class WeatherCache:
         return 1
         """
 
-        return self._command(
-            "EVAL",
-            script,
-            1,
-            key,
-            limit,
-            seconds,
-        ) == 1
+        return (
+            self._command(
+                "EVAL",
+                script,
+                1,
+                key,
+                limit,
+                seconds,
+            )
+            == 1
+        )
 
     # CIRCUIT BREAKER
 
     def circuit_is_open(self, provider):
-        return self._command(
-            "EXISTS",
-            f"weatherly:circuit:{provider}",
-        ) == 1
+        return (
+            self._command(
+                "EXISTS",
+                f"weatherly:circuit:{provider}",
+            )
+            == 1
+        )
 
     def open_circuit(self, provider, seconds=300):
         return self._command(

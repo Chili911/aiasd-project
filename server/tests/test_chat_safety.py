@@ -1,10 +1,10 @@
+from unittest.mock import Mock
+
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from unittest.mock import Mock
 
-from server import course_login
-from server import main
+from server import course_login, main
 
 client = TestClient(main.app)
 
@@ -21,55 +21,34 @@ def setup_chat(monkeypatch):
 
         usage[user] = usage.get(user, 0) + 1
 
-    monkeypatch.setattr(
-        main, "reserve_chat_message", mock_reserve
-    )
+    monkeypatch.setattr(main, "reserve_chat_message", mock_reserve)
 
-    main.app.dependency_overrides[
-        course_login.current_user
-    ] = lambda: "safety-test@example.test"
+    main.app.dependency_overrides[course_login.current_user] = lambda: "safety-test@example.test"
 
-    monkeypatch.setattr(
-        main, "moderate_content", lambda text, stage: True
-    )
+    monkeypatch.setattr(main, "moderate_content", lambda text, stage: True)
 
-    monkeypatch.setattr(
-        main, "get_groq_answer",
-        lambda message: "Wear a waterproof jacket."
-    )
+    monkeypatch.setattr(main, "get_groq_answer", lambda message: "Wear a waterproof jacket.")
 
-    monkeypatch.setattr(
-        main, "save_chat_report",
-        lambda user, answer, reason: "test-report-id"
-    )
+    monkeypatch.setattr(main, "save_chat_report", lambda user, answer, reason: "test-report-id")
 
     yield
 
-
-    main.app.dependency_overrides.pop(
-        course_login.current_user, None
-    )
+    main.app.dependency_overrides.pop(course_login.current_user, None)
 
 
 def test_safe_message():
-    response = client.post(
-        "/chat", json={"message": "What should I wear?"}
-    )
+    response = client.post("/chat", json={"message": "What should I wear?"})
     assert response.status_code == 200
     assert response.json()["blocked"] is False
 
 
 def test_unsafe_input(monkeypatch):
-    monkeypatch.setattr(
-        main, "moderate_content", lambda text, stage: False
-    )
+    monkeypatch.setattr(main, "moderate_content", lambda text, stage: False)
 
     generator = Mock()
     monkeypatch.setattr(main, "get_groq_answer", generator)
 
-    response = client.post(
-        "/chat", json={"message": "Unsafe request"}
-    )
+    response = client.post("/chat", json={"message": "Unsafe request"})
 
     assert response.status_code == 200
     assert response.json()["blocked"] is True
@@ -77,19 +56,11 @@ def test_unsafe_input(monkeypatch):
 
 
 def test_unsafe_output(monkeypatch):
-    monkeypatch.setattr(
-        main, "moderate_content",
-        lambda text, stage: stage == "input"
-    )
+    monkeypatch.setattr(main, "moderate_content", lambda text, stage: stage == "input")
 
-    monkeypatch.setattr(
-        main, "get_groq_answer",
-        lambda message: "Unsafe generated content"
-    )
+    monkeypatch.setattr(main, "get_groq_answer", lambda message: "Unsafe generated content")
 
-    response = client.post(
-        "/chat", json={"message": "What should I wear?"}
-    )
+    response = client.post("/chat", json={"message": "What should I wear?"})
 
     assert response.status_code == 200
     assert response.json()["blocked"] is True
@@ -102,18 +73,13 @@ def test_moderation_unavailable(monkeypatch):
 
     monkeypatch.setattr(main, "moderate_content", unavailable)
 
-    response = client.post(
-        "/chat", json={"message": "What should I wear?"}
-    )
+    response = client.post("/chat", json={"message": "What should I wear?"})
 
     assert response.status_code == 503
 
 
 def test_report_success():
-    response = client.post(
-        "/chat/report",
-        json={"answer": "Test answer", "reason": "Safety test"}
-    )
+    response = client.post("/chat/report", json={"answer": "Test answer", "reason": "Safety test"})
 
     assert response.status_code == 200
     assert response.json()["reported"] is True
@@ -126,9 +92,7 @@ def test_report_storage_unavailable(monkeypatch):
 
     monkeypatch.setattr(main, "save_chat_report", unavailable)
 
-    response = client.post(
-        "/chat/report", json={"answer": "Test answer"}
-    )
+    response = client.post("/chat/report", json={"answer": "Test answer"})
 
     assert response.status_code == 503
 
@@ -137,13 +101,9 @@ def test_daily_limit(monkeypatch):
     monkeypatch.setattr(main, "CHAT_DAILY_LIMIT", 20)
 
     for _ in range(20):
-        response = client.post(
-            "/chat", json={"message": "What should I wear?"}
-        )
+        response = client.post("/chat", json={"message": "What should I wear?"})
         assert response.status_code == 200
 
-    response = client.post(
-        "/chat", json={"message": "What should I wear?"}
-    )
+    response = client.post("/chat", json={"message": "What should I wear?"})
 
     assert response.status_code == 429

@@ -6,9 +6,7 @@ client = TestClient(app)
 
 
 def test_TC_004_01_avatar_customization():
-    response = client.get(
-        "/api/avatar?hair=curly&makeup=bold&clothing=sporty"
-    )
+    response = client.get("/api/avatar?hair=curly&makeup=bold&clothing=sporty")
 
     assert response.status_code == 200
 

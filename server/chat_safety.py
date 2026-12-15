@@ -1,6 +1,7 @@
-import os
-import requests
 import json
+import os
+
+import requests
 from fastapi import HTTPException
 
 SAFETY_MODEL = "openai/gpt-oss-safeguard-20b"
@@ -39,36 +40,27 @@ def moderate_content(text: str, stage: str) -> bool:
     api_key = os.getenv("LLM_API_KEY", "").strip()
 
     if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="Chat safety service is unavailable."
-        )
+        raise HTTPException(status_code=503, detail="Chat safety service is unavailable.")
 
     try:
         response = requests.post(
             "https://api.groq.com/openai/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {api_key}"
-            },
+            headers={"Authorization": f"Bearer {api_key}"},
             json={
                 "model": SAFETY_MODEL,
                 "max_completion_tokens": 256,
                 "messages": [
-                    {
-                        "role": "system",
-                        "content": SAFETY_POLICY
-                    },
+                    {"role": "system", "content": SAFETY_POLICY},
                     {
                         "role": "user",
-                        "content": json.dumps({
-                            "stage": stage,
-                            "content": text
-                        }, ensure_ascii=False)
-                    }
-                ]
+                        "content": json.dumps(
+                            {"stage": stage, "content": text}, ensure_ascii=False
+                        ),
+                    },
+                ],
             },
             timeout=20,
-            allow_redirects=False
+            allow_redirects=False,
         )
 
         if not response.ok:
@@ -93,11 +85,10 @@ def moderate_content(text: str, stage: str) -> bool:
         KeyError,
         IndexError,
         TypeError,
-        AttributeError
+        AttributeError,
     ) as error:
-        print(f'Moderation error: {type(error).__name__}')
+        print(f"Moderation error: {type(error).__name__}")
         raise HTTPException(
             status_code=503,
-            detail="Chat safety checks are temporarily unavailable. "
-                   "Please try again later."
+            detail="Chat safety checks are temporarily unavailable. Please try again later.",
         ) from None

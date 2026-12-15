@@ -1,10 +1,11 @@
-﻿import hashlib
+import hashlib
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
-from server.weather_cache import WeatherCache, RedisUnavailable
+
+from server.weather_cache import RedisUnavailable, WeatherCache
 
 REPORT_RETENTION = 30 * 24 * 60 * 60
 
@@ -12,9 +13,7 @@ REPORT_RETENTION = 30 * 24 * 60 * 60
 def save_chat_report(user: str, answer: str, reason: str):
     cache = WeatherCache()
 
-    user_id = hashlib.sha256(
-        user.strip().lower().encode("utf-8")
-    ).hexdigest()
+    user_id = hashlib.sha256(user.strip().lower().encode("utf-8")).hexdigest()
 
     report_id = uuid.uuid4().hex
 
@@ -23,16 +22,13 @@ def save_chat_report(user: str, answer: str, reason: str):
         "user_id": user_id,
         "answer": answer,
         "reason": reason,
-        "reported_at": datetime.now(timezone.utc).isoformat(),
+        "reported_at": datetime.now(UTC).isoformat(),
     }
 
     try:
-        if not cache.allow_request(
-            f"chat-report:{user_id}", 5, 3600
-        ):
+        if not cache.allow_request(f"chat-report:{user_id}", 5, 3600):
             raise HTTPException(
-                status_code=429,
-                detail="Report limit reached. Please try again later."
+                status_code=429, detail="Report limit reached. Please try again later."
             )
 
         result = cache._command(
@@ -50,6 +46,5 @@ def save_chat_report(user: str, answer: str, reason: str):
 
     except RedisUnavailable:
         raise HTTPException(
-            status_code=503,
-            detail="Report service unavailable. Please try again."
+            status_code=503, detail="Report service unavailable. Please try again."
         ) from None
