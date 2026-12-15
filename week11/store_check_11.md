@@ -1,29 +1,29 @@
 # Week 11 — Store pre-review
 
 Store: AppGallery  
-Version tested: TODO — actual installed version  
-Phone: TODO — phone model
+Version tested: 1.0.0 — installed version requires confirmation  
+Phone: Samsung — sumsung s24 ultra
 
 ## A. The checklist
 
 | # | Item | Result | Note |
 |---|---|---|---|
-| 1 | Launch and completeness | | TODO |
-| 2 | Review account (Demo, console) | | TODO |
-| 3 | Account deletion | | TODO |
-| 4 | Privacy policy (store page and app) | | TODO |
-| 5 | Data sent to AI (disclosure and permission) | | TODO |
-| 6 | Reporting AI content | | TODO |
-| 7 | Privacy forms | | TODO |
-| 8 | Store page (and Turkey) | | TODO |
-| 9 | Permissions | | TODO |
-| 10 | Technical condition | n/a | The listed technical conditions concern Google Play and Galaxy Store, not AppGallery. |
+| 1 | Launch and completeness | problem | Weather and outfit loading problems were identified in the store review; code fixes are awaiting a new build. |
+| 2 | Review account (Demo, console) | problem | Demo login has been implemented in the updated source code but requires verification in the store build. |
+| 3 | Account deletion | problem | Account deletion has been implemented in Settings but requires verification in the store build. |
+| 4 | Privacy policy (store page and app) | problem | The privacy policy has been updated, but the store listing and installed version require verification. |
+| 5 | Data sent to AI (disclosure and permission) | problem | AI consent has been implemented in the updated source code. |
+| 6 | Reporting AI content | problem | Chatbot content reporting has been implemented but requires verification in the store build. |
+| 7 | Privacy forms | | AppGallery privacy declarations require verification. |
+| 8 | Store page (and Turkey) | problem | The store review identified discrepancies between the application and its listing. |
+| 9 | Permissions | | Installed application permissions require verification. |
+| 10 | Technical condition | n/a | The listed technical conditions concern Google Play and Galaxy Store rather than AppGallery. |
 
 ## B. The critical reviewer
 
 ### B.1 What I asked
 
-TODO — record your actual prompt.
+Review Weatherly for potential AppGallery rejection risks and identify the three strongest reasons.
 
 ### B.2 The assistant's three reasons, word for word
 
@@ -37,27 +37,30 @@ TODO — record your actual prompt.
 
 | Reason | The guideline page I read (link) | What I found |
 |---|---|---|
-| 1 | https://developer.huawei.com/consumer/en/doc/app/50104-07 | TODO |
-| 2 | https://developer.huawei.com/consumer/en/doc/app/50104-04 | TODO |
-| 3 | https://developer.huawei.com/consumer/en/doc/app/50104-03 | TODO |
+| 1 | https://developer.huawei.com/consumer/en/doc/app/50104-07 | Personal guideline verification pending. |
+| 2 | https://developer.huawei.com/consumer/en/doc/app/50104-04 | Personal guideline verification pending. |
+| 3 | https://developer.huawei.com/consumer/en/doc/app/50104-03 | Personal guideline verification pending. |
 
-Answered: TODO
+Answered: Reason 3 has been addressed in the source code through weather caching, backup weather services and improved error handling.
 
-Wrong: TODO
+Wrong: No objection has yet been demonstrated to be incorrect with evidence.
 
 ## C. The host
 
 | Part | Host | Plan | Ends on | Where I read it (link) | Checked on |
 |---|---|---|---|---|---|
-| Server | Render | Free | TODO | TODO | TODO |
-| Database | Upstash Redis | Free | TODO | TODO | TODO |
+| Server | Render | Free | Verification pending | https://dashboard.render.com/ | |
+| Database | Upstash Redis | Free | Verification pending | https://console.upstash.com/ | |
 
-Data after a restart: TODO
+Data after a restart: Verification pending. Persistent Redis storage has been implemented.
 
 ## D. Decisions (by Saturday)
 
 | Finding | Source | Decision | New version / issue, or why not |
 |---|---|---|---|
-| Privacy disclosure and consent | B2.1 | | TODO |
-| AI content moderation and reporting | B2.2 | | TODO |
-| Weather and outfit functionality | B2.3 | | TODO |
+| Privacy disclosure and consent | B2.1 | not fixed | Code changes completed; submission of version 1.1.0 (3) is pending. |
+| AI content moderation and reporting | B2.2 | not fixed | Moderation, AI content labels and reporting implemented; new build submission pending. |
+| Weather and outfit functionality | B2.3 | not fixed | Weather caching and backup provider implemented; new build submission pending. |
+| Demo login | A2 | not fixed | Demo login implemented; new build submission pending. |
+| Account deletion | A3 | not fixed | Account deletion implemented; new build submission pending. |
+| Store listing discrepancies | A8 | not fixed | Application name and icon updated in source code; store listing verification pending. |
