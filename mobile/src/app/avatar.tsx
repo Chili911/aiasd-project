@@ -11,7 +11,7 @@ import {
 
 // serves: REQ-004
 
-const API_URL = 'https://aiasd-project-ddsi.onrender.com';
+const API_URL = 'http://10.70.8.230:8000';
 
 type AvatarData = {
   hair: string;

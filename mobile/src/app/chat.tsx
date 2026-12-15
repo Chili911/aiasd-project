@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   View,
@@ -13,12 +12,15 @@ import { authToken } from '../constants/auth';
 
 // serves: REQ-010
 
-const API_URL = 'https://aiasd-project-ddsi.onrender.com';
+const API_URL = 'http://10.70.8.230:8000';
 
 export default function ChatScreen() {
   const [message, setMessage] = useState('');
   const [answers, setAnswers] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [reportedIndices, setReportedIndices] = useState<Record<number, boolean>>({});
+  const [reportingIndex, setReportingIndex] = useState<number | null>(null);
+  const [reportStatus, setReportStatus] = useState<Record<number, string>>({});
 
   async function sendMessage() {
     if (!message.trim() || loading) return;
@@ -58,6 +60,43 @@ export default function ChatScreen() {
     }
   }
 
+  async function reportAnswer(answerText: string, index: number) {
+    if (reportingIndex !== null || reportedIndices[index]) return;
+
+    setReportingIndex(index);
+    setReportStatus(previous => ({ ...previous, [index]: '' }));
+
+    try {
+      const response = await fetch(`${API_URL}/chat/report`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify({
+          answer: answerText,
+          reason: 'Reported from mobile chat screen'
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Could not report answer.');
+      }
+
+      setReportedIndices(previous => ({ ...previous, [index]: true }));
+      setReportStatus(previous => ({ ...previous, [index]: 'Reported' }));
+    } catch (error: any) {
+      setReportStatus(previous => ({
+        ...previous,
+        [index]: error.message || 'Report failed'
+      }));
+    } finally {
+      setReportingIndex(null);
+    }
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Weatherly Chat</Text>
@@ -68,8 +107,29 @@ export default function ChatScreen() {
       <ScrollView style={styles.messages}>
         {answers.map((answer, index) => (
           <View key={index} style={styles.answerBox}>
-            <Text style={styles.answerLabel}>AI answer</Text>
+            <View style={styles.answerHeader}>
+              <Text style={styles.answerLabel}>AI answer</Text>
+              <Pressable
+                style={[
+                  styles.reportButton,
+                  reportedIndices[index] && styles.reportButtonDone
+                ]}
+                onPress={() => reportAnswer(answer, index)}
+                disabled={reportingIndex === index || !!reportedIndices[index]}
+              >
+                <Text style={styles.reportButtonText}>
+                  {reportingIndex === index
+                    ? 'Sending...'
+                    : reportedIndices[index]
+                    ? 'Reported'
+                    : 'Report'}
+                </Text>
+              </Pressable>
+            </View>
             <Text style={styles.answer}>{answer}</Text>
+            {!!reportStatus[index] && (
+              <Text style={styles.reportStatusText}>{reportStatus[index]}</Text>
+            )}
           </View>
         ))}
 
@@ -117,10 +177,34 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginBottom: 12
   },
+  answerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8
+  },
   answerLabel: {
     fontWeight: 'bold',
-    color: '#B76E79',
-    marginBottom: 8
+    color: '#B76E79'
+  },
+  reportButton: {
+    backgroundColor: '#B76E79',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8
+  },
+  reportButtonDone: {
+    backgroundColor: '#8A797D'
+  },
+  reportButtonText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold'
+  },
+  reportStatusText: {
+    marginTop: 6,
+    fontSize: 12,
+    color: '#666'
   },
   answer: {
     color: '#333'
